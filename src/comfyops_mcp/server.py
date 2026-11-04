@@ -6,7 +6,7 @@ import time as _time
 
 from fastmcp import FastMCP
 
-from comfyops_mcp.comfyui_manager import check_health as _check_comfyui_health
+from comfyops_mcp.comfyui_manager import get_health_cached as _get_comfyui_health_cached
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,9 @@ def _run_http(port: int):
     tool_count = len(mcp._tool_manager.tools) if hasattr(mcp, "_tool_manager") else 0
 
     async def health(request: Request) -> JSONResponse:
-        comfy = await _check_comfyui_health()
+        # Cached, never blocks: a dead ComfyUI takes ~2 s to refuse the
+        # connect, which exceeds the fleet launcher's 2 s probe timeout.
+        comfy = await _get_comfyui_health_cached()
         return JSONResponse(
             {
                 "status": "ok",
@@ -86,7 +88,7 @@ def _run_http(port: int):
         )
 
     async def diagnostics(request: Request) -> JSONResponse:
-        await _check_comfyui_health()
+        await _get_comfyui_health_cached()
         tool_names = []
         if hasattr(mcp, "_tool_manager"):
             tool_names = [{"name": name} for name in mcp._tool_manager.tools]

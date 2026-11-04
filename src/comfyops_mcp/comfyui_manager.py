@@ -16,6 +16,16 @@ logger = logging.getLogger(__name__)
 _client: httpx.AsyncClient | None = None
 _comfyui_proc: subprocess.Popen | None = None
 
+# Cached health for the /health endpoint. A dead ComfyUI on a filtered port
+# takes ~2.0 s to refuse the TCP connect (Windows retries), which used to sit
+# on the request path and made /health miss the fleet launcher's 2 s probe
+# timeout - start.ps1 then aborted before the frontend (2026-11-04).
+_HEALTH_TTL = 10.0
+_health_cache: dict | None = None
+_health_cached_at: float = 0.0
+_health_refreshing = False
+_health_task: asyncio.Task | None = None
+
 
 def get_client() -> httpx.AsyncClient:
     global _client
@@ -51,6 +61,33 @@ async def check_health() -> dict:
         return {"ok": False, "error": f"ComfyUI not reachable at {_cfg.COMFYUI_URL}: {e}"}
     except Exception as e:
         return {"ok": False, "error": str(e)}
+
+
+async def _refresh_health() -> None:
+    global _health_cache, _health_cached_at, _health_refreshing
+    try:
+        _health_cache = await check_health()
+    except Exception as e:  # never leave the refresher flag stuck
+        _health_cache = {"ok": False, "error": str(e)}
+    finally:
+        _health_cached_at = time.monotonic()
+        _health_refreshing = False
+
+
+async def get_health_cached(ttl: float = _HEALTH_TTL) -> dict:
+    """Non-blocking ComfyUI health for /health and /api/v1/diagnostics.
+
+    Returns the last probe result immediately and refreshes it in the
+    background when stale, so endpoint latency never depends on ComfyUI
+    being up (a dead ComfyUI costs ~2 s to refuse the connect).
+    """
+    global _health_refreshing, _health_task
+    if _health_cache is not None and (time.monotonic() - _health_cached_at) < ttl:
+        return _health_cache
+    if not _health_refreshing:
+        _health_refreshing = True
+        _health_task = asyncio.create_task(_refresh_health())
+    return _health_cache or {"ok": False, "error": "probing ComfyUI", "pending": True}
 
 
 async def check_vram(model_vram_gb: float = 4.0) -> dict:
