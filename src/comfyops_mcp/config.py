@@ -12,7 +12,7 @@ COMFYUI_DIR = os.environ.get("COMFYOPS_COMFYUI_DIR", "D:\\ComfyUI")
 COMFYUI_URL = f"http://{COMFYUI_HOST}:{COMFYUI_PORT}"
 COMFYUI_API_URL = f"{COMFYUI_URL}/internal"  # ComfyUI API v1 prefix
 
-MODELS_DIR = os.environ.get("COMFYOPS_MODELS_DIR", "D:\\models\\comfyui")
+MODELS_DIR = os.environ.get("COMFYOPS_MODELS_DIR", "D:\\ComfyUI\\models")
 BACKEND_PORT = int(os.environ.get("PORT", "11087"))
 DATA_DIR = os.environ.get("COMFYOPS_DATA_DIR", os.path.join(os.path.dirname(__file__), "..", "..", "data"))
 WORKFLOWS_DIR = os.environ.get(

@@ -254,16 +254,23 @@ def _gather_outputs(outputs: dict) -> list:
 
 
 async def list_models() -> list:
-    """Scan the models directory for available checkpoint/LoRA/VAE files."""
-    models_dir = Path(_cfg.MODELS_DIR)
-    if not models_dir.exists():
+    """Scan the models directory (or directories) for checkpoint/LoRA/VAE files.
+
+    COMFYOPS_MODELS_DIR accepts several roots separated by ';', so a second
+    tree (ComfyUI's extra_model_paths.yaml) is listed as well as its own.
+    """
+    raw = str(getattr(_cfg, "MODELS_DIR", "") or "")
+    roots = [Path(p.strip()) for p in raw.split(";") if p.strip()]
+    roots = [r for r in roots if r.exists()]
+    if not roots:
         return []
     result = []
-    for ext in (".safetensors", ".ckpt", ".pt", ".pth", ".bin"):
-        for f in models_dir.rglob(f"*{ext}"):
-            size_mb = f.stat().st_size / (1024 * 1024) if f.exists() else 0
-            rel = f.relative_to(models_dir)
-            result.append({"name": f.stem, "path": str(rel), "size_mb": round(size_mb, 1)})
+    for models_dir in roots:
+        for ext in (".safetensors", ".ckpt", ".pt", ".pth", ".bin"):
+            for f in models_dir.rglob(f"*{ext}"):
+                size_mb = f.stat().st_size / (1024 * 1024) if f.exists() else 0
+                rel = f.relative_to(models_dir)
+                result.append({"name": f.stem, "path": str(rel), "size_mb": round(size_mb, 1)})
     return sorted(result, key=lambda x: x["name"])
 
 

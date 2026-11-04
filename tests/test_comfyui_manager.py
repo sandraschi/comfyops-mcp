@@ -116,6 +116,22 @@ class TestListModels:
         with patch.object(mgr._cfg, "MODELS_DIR", str(tmp_path / "nope")):
             assert await mgr.list_models() == []
 
+    async def test_two_roots_separated_by_semicolon(self, tmp_path, isolated_config):
+        second = tmp_path / "second-tree"
+        (second / "checkpoints").mkdir(parents=True)
+        (second / "checkpoints" / "second_model.safetensors").write_bytes(b"x" * 64)
+        first = mgr._cfg.MODELS_DIR
+        with patch.object(mgr._cfg, "MODELS_DIR", f"{first};{second}"):
+            names = {m["name"] for m in await mgr.list_models()}
+        assert {"flux_test", "style", "second_model"} <= names
+
+    async def test_semicolon_with_missing_root_ignored(self, tmp_path, isolated_config):
+        first = mgr._cfg.MODELS_DIR
+        missing = tmp_path / "gone"
+        with patch.object(mgr._cfg, "MODELS_DIR", f"{first};{missing}"):
+            names = {m["name"] for m in await mgr.list_models()}
+        assert "flux_test" in names
+
 
 class TestWorkflowDepot:
     def test_lists_fixture(self, isolated_config):
