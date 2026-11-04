@@ -56,10 +56,13 @@ Wraps ComfyUI so you can generate images, video, and upscales from a prompt — 
 git clone https://github.com/sandraschi/comfyops-mcp
 cd comfyops-mcp
 uv sync
-.\start.ps1
+.\scripts\install-comfyui.ps1    # clone ComfyUI + venv + CUDA torch + verify
+.\start.ps1                       # backend :11087 + dashboard :11088
 ```
 
-See [docs/ONBOARDING.md](docs/ONBOARDING.md) for first-run (ComfyUI + models), and [INSTALL.md](INSTALL.md) for Claude Desktop config.
+ComfyUI is launched by the first generation, not by `start.ps1`. Models are not downloaded by the installer - see the onboarding guide.
+
+See [docs/ONBOARDING.md](docs/ONBOARDING.md) for the full first-run (hardware, model set, sanity checks), and [INSTALL.md](INSTALL.md) for manual steps and Claude Desktop config.
 
 **Models from Civitai:** use [civitai-mcp](../civitai-mcp) to search/download into the ComfyUI models tree; this repo generates.
 

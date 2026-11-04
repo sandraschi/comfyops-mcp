@@ -12,5 +12,12 @@ data/*.sqlite3
 *.mcpb
 .bak
 .bak.*
+*.bak
+*.bak.*
 .mcpb/
 mcpb/src/
+# Runtime logs and tool caches
+logs/
+.pytest_cache/
+.ruff_cache/
+*.tsbuildinfo

@@ -116,16 +116,18 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
         )}
         {!comfyHealth?.ok && (
           <div
-            data-testid="onboarding-cta"
+            data-testid="onboarding-cue"
             className="mt-5 rounded-lg border-2 border-red-500/80 bg-red-950/50 p-4"
           >
             <p className="text-red-200 font-semibold text-sm mb-1">
               ComfyUI is offline — generation is blocked
             </p>
             <p className="text-red-300/80 text-sm mb-3">
-              Install or start ComfyUI, set{" "}
-              <code className="text-red-100">COMFYOPS_COMFYUI_DIR</code>, then restart. Models:
-              use civitai-mcp or place checkpoints under your models dir.
+              New machine? Run{" "}
+              <code className="text-red-100">scripts\install-comfyui.ps1</code> in the repo, then
+              start ComfyUI. Already installed? Check{" "}
+              <code className="text-red-100">COMFYOPS_COMFYUI_DIR</code> and the models dir in{" "}
+              <code className="text-red-100">.env</code>.
             </p>
             <button
               type="button"

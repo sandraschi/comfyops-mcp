@@ -9,7 +9,7 @@ All settings via environment variables or `.env` file at repo root.
 | `COMFYOPS_COMFYUI_HOST` | `127.0.0.1` | ComfyUI host address |
 | `COMFYOPS_COMFYUI_PORT` | `11086` | ComfyUI HTTP API port |
 | `COMFYOPS_COMFYUI_DIR` | `D:\ComfyUI` | ComfyUI installation directory (for sidecar launch) |
-| `COMFYOPS_MODELS_DIR` | `D:\models\comfyui` | Directory scanned for installed models |
+| `COMFYOPS_MODELS_DIR` | `D:\ComfyUI\models` | Directory scanned for installed models. Usually ComfyUI's own `models/` tree; separate several trees with `;` (ComfyUI itself only loads trees declared in its `extra_model_paths.yaml`) |
 | `COMFYOPS_WORKFLOWS_DIR` | `workflows/` | Curated workflow JSON directory |
 | `COMFYOPS_DATA_DIR` | `data/` | SQLite library + job queue storage |
 | `PORT` | `11087` | Backend FastMCP HTTP port |
@@ -44,5 +44,5 @@ New templates: `flux_dev_panel`, `flux_clean_balloon` (two-pass hybrid).
 COMFYOPS_COMFYUI_HOST=127.0.0.1
 COMFYOPS_COMFYUI_PORT=11086
 COMFYOPS_COMFYUI_DIR=D:\ComfyUI
-COMFYOPS_MODELS_DIR=D:\models\comfyui
+COMFYOPS_MODELS_DIR=D:\ComfyUI\models
 ```
