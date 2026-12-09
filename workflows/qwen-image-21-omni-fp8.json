@@ -1,0 +1,88 @@
+{
+  "_meta": {
+    "name": "Qwen-Image 2.1 Uncensored Omni FP8 (ChatR Labs)",
+    "description": "ChatR Labs rank-128 Omni adapter merged into Qwen-Image-2.1 (FP8-comfy + Qwen3-VL-8B INT8 ConvRot + BF16 VAE). Requires ComfyUI 0.39.0+.",
+    "model_type": "image",
+    "params": {
+      "prompt": "Text description of the image",
+      "negative_prompt": "Negative prompt (keep at least a single space ' ' so true CFG stays active)",
+      "seed": "Random seed for reproducibility",
+      "size": "Image size as WxH (e.g. 768x1152 or 1024x1024)"
+    }
+  },
+  "10": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen-image-2.1-step90000-FP8-comfy.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "11": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": ["10", 0],
+      "device": "auto",
+      "dtype": "default"
+    }
+  },
+  "12": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "13": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+    }
+  },
+  "14": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": ["12", 0],
+      "prompt": "editorial portrait",
+      "negative_prompt": " ",
+      "resolution": 1024
+    }
+  },
+  "15": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 768,
+      "height": 1152,
+      "batch_size": 1
+    }
+  },
+  "16": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["11", 0],
+      "positive": ["14", 0],
+      "negative": ["14", 1],
+      "latent_image": ["15", 0],
+      "seed": 424242,
+      "steps": 35,
+      "cfg": 5.0,
+      "sampler_name": "er_sde",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "17": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["16", 0],
+      "vae": ["13", 0]
+    }
+  },
+  "18": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "comfyops_qwen21_omni",
+      "images": ["17", 0]
+    }
+  }
+}
