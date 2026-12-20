@@ -89,6 +89,14 @@ See [docs/ONBOARDING.md](docs/ONBOARDING.md) for the full first-run (hardware, m
 
 comfyops ships with 27 curated workflows (t2i, i2v, t2v, inpaint, edit, upscale, restore).
 Use `comfy_workflows/register` to add your own exports from the ComfyUI node editor.
+`comfy_workflows/list` marks each one `runnable` or lists the model files it is missing.
+
+**Official templates.** The templates that ship with ComfyUI itself are usable directly:
+`comfy_workflows(operation="templates", kind="video")` searches them (image, video, 3D, audio),
+`template_get` shows the model files one needs and which are installed,
+`comfy_models(operation="download_template", template=...)` fetches the missing ones, and
+`comfy_generate(workflow_id=<template id>, ...)` runs it. Verified end to end:
+`image_flux2_klein_image_edit_4b_distilled`.
 
 ## Tools
 
@@ -96,8 +104,8 @@ Use `comfy_workflows/register` to add your own exports from the ComfyUI node edi
 |------|-----|
 | `comfy_generate` | image, video, upscale, inpaint, edit |
 | `comfy_comic` | generate_panel, assemble_strip (two-pass hybrid, WS-first) |
-| `comfy_workflows` | list, get, validate, register |
-| `comfy_models` | list_installed, download, check_vram, health |
+| `comfy_workflows` | list, get, validate, register, search, discover, templates, template_get |
+| `comfy_models` | list_installed, download, download_template, check_vram, health |
 | `comfy_library` | recent, search, record |
 | `comfy_agentic_assist` | Multi-step via MCP sampling |
 

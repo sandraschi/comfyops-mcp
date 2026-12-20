@@ -9,31 +9,51 @@ Generate images, video, upscales, and inpaints via curated ComfyUI workflows.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `operation` | Literal | Yes | Generation type |
-| `workflow_id` | str | Yes | Workflow ID from comfy_workflows/list |
+| `workflow_id` | str | Yes | Workflow id from `comfy_workflows` `list`, or an official template id from `templates` |
 | `prompt` | str | Yes | Text prompt |
 | `seed` | int | No | Random seed (same seed = same output) |
 | `size` | str | No | Image size as WxH (e.g. 1024x1024) |
 | `negative_prompt` | str | No | Things to avoid |
-| `image_input` | str | No | Base64 image for i2v/inpaint/edit |
+| `image_input` | str | No | Input image for i2v/inpaint/edit/upscale: local file path or base64. It is uploaded to ComfyUI's input folder |
 
-**Returns:** `{success, prompt_id, outputs, seed, message}`
+**Returns:** `{success, prompt_id, outputs, seed, message}`. For an official template also `applied`:
+which of prompt, negative_prompt, seed, size and image the template had a place for.
+
+A template is refused before queueing with `error_type` `missing_models` (lists the files) or
+`comfyui_version` (template needs a newer ComfyUI).
 
 ## comfy_workflows
 
-Manage the curated workflow depot and discover community sources.
+Manage the local workflow depot, the official ComfyUI templates, and discover community sources.
 
-**Operations:** list, get, validate, register, search, discover
+**Operations:** list, get, validate, register, search, discover, templates, template_get
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `operation` | Literal | Yes | Operation |
-| `workflow_id` | str | For get/validate/register | Workflow ID |
+| `workflow_id` | str | For get/validate/register/template_get | Workflow id, or template id for template_get |
+| `kind` | Literal | No | templates: image, video, audio, 3d or llm |
+| `include_api` | bool | No | templates: also list templates that call paid partner APIs (default off) |
+| `limit` | int | No | templates: maximum results (default 30) |
 | `workflow_json` | str | For register | Full workflow JSON |
 | `name` | str | No | Display name for register |
 | `description` | str | No | Description for register |
 | `query` | str | For search | Free-text search across names and descriptions |
 | `tags` | str | For search/register | Comma-separated tags (e.g. "t2i,portrait,fast") |
 | `source_url` | str | For register | Original source URL (CivitAI, OpenArt, etc.) |
+
+**`templates`** searches the official templates that ship with ComfyUI (the
+`comfyui-workflow-templates` package in ComfyUI's own venv; no network, works while ComfyUI is
+stopped), most used first. `query` must match in every word.
+
+**`template_get`** returns one template with the model files its active part needs (name,
+folder, download URL, sha256 when the template gives one) and whether each is installed.
+
+**`list`** marks each local workflow `runnable` and lists `missing_models`: model files the
+workflow names that are in no models folder.
+
+**`register`** stores a canvas (UI) export unchanged; it is converted to API format when it
+runs, because naming widget values needs the node list of a running ComfyUI.
 
 **`discover`** returns a list of community sources:
 - ComfyUI Examples (official)
@@ -47,12 +67,18 @@ Manage the curated workflow depot and discover community sources.
 
 Manage local models, download from Hugging Face (hash-verified), and check GPU status.
 
-**Operations:** list_installed, download, check_vram, health
+**Operations:** list_installed, download, download_template, check_vram, health
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `operation` | Literal | Yes | Operation |
 | `model_vram_gb` | float | For check_vram | Estimated VRAM requirement |
+| `template` | str | For download_template | Official template id |
+
+**`download_template`** downloads every model file the template needs and does not have yet,
+into the matching ComfyUI folders. Hugging Face URLs only. It can be many GB and returns when
+all files are done. With several roots in `COMFYOPS_MODELS_DIR`, files go to the existing root
+with the most free space.
 
 ## comfy_comic
 

@@ -11,6 +11,7 @@ All settings via environment variables or `.env` file at repo root.
 | `COMFYOPS_COMFYUI_DIR` | `D:\ComfyUI` | ComfyUI installation directory (for sidecar launch) |
 | `COMFYOPS_MODELS_DIR` | `D:\ComfyUI\models` | Directory scanned for installed models. Usually ComfyUI's own `models/` tree; separate several trees with `;` (ComfyUI itself only loads trees declared in its `extra_model_paths.yaml`) |
 | `COMFYOPS_WORKFLOWS_DIR` | `workflows/` | Curated workflow JSON directory |
+| `COMFYOPS_TEMPLATES_DIR` | (empty) | Folder with the official templates' `index.json`. Empty: found in ComfyUI's own venv (`comfyui_workflow_templates_json/templates`) |
 | `COMFYOPS_DATA_DIR` | `data/` | SQLite library + job queue storage |
 | `PORT` | `11087` | Backend FastMCP HTTP port |
 
