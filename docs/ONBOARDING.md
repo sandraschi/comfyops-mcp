@@ -22,6 +22,11 @@ If any of this is a blocker, stop here - the dashboard alone is still useful for
 
 ## Step 1 - ComfyUI
 
+From an MCP client the same steps are tool calls: `comfy_server(operation="status")` says
+whether ComfyUI is installed and running and what to do next, `operation="install"` runs the
+script below in the background, `operation="start"` boots it, and `operation="logs"` shows
+why a boot failed. By hand:
+
 ```powershell
 cd D:\Dev\repos\comfyops-mcp
 .\scripts\install-comfyui.ps1

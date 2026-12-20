@@ -107,6 +107,7 @@ Use `comfy_workflows/register` to add your own exports from the ComfyUI node edi
 | `comfy_workflows` | list, get, validate, register, search, discover, templates, template_get |
 | `comfy_models` | list_installed, download, download_template, check_vram, health |
 | `comfy_jobs` | status (with live progress), wait, cancel, list |
+| `comfy_server` | status (find ComfyUI, version, update check), start, stop, restart, logs, install, update |
 | `comfy_library` | recent, search, record |
 | `comfy_agentic_assist` | Multi-step via MCP sampling |
 

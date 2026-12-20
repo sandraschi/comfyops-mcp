@@ -117,6 +117,43 @@ Typical long job:
     comfy_generate(operation="video", workflow_id=..., prompt=..., wait=False)  -> job_id
     comfy_jobs(operation="status", job_id=...)   # repeat; or operation="wait"
 
+## comfy_server
+
+Find, start, stop, install and update the ComfyUI this server drives, and read its log.
+
+**Operations:** status, start, stop, restart, logs, install, update
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `operation` | Literal | Yes | Operation |
+| `check_update` | bool | No | status: also ask GitHub for the newest ComfyUI release |
+| `force` | bool | No | stop/restart: stop even with jobs queued, or when the port owner does not answer |
+| `lines` | int | No | logs: how many of the last lines (default 60, max 500) |
+| `contains` | str | No | logs: only lines containing this text, e.g. `error` |
+| `cpu_only` | bool | No | install: CPU torch instead of CUDA |
+
+- **`status`** is the place to start. It reports whether ComfyUI is installed at
+  `COMFYOPS_COMFYUI_DIR` (version, Python, git branch), whether it is running (version,
+  process id), whether the official templates are installed, a ComfyUI answering on the default
+  port 8188, and, when nothing is installed, other ComfyUI folders in the usual places
+  (`<drive>:\ComfyUI`, home, Documents). `next_step` names the call to make next.
+- **`start`** starts ComfyUI with its own Python and waits until it answers. On failure the
+  end of ComfyUI's log comes back as `log_tail`.
+- **`stop`** ends the process that listens on the ComfyUI port, with its children. It refuses
+  while jobs are running or waiting (`error_type: busy`) and when the port owner does not answer
+  as ComfyUI (`not_comfyui`), unless `force=True`. Finding the port owner is Windows-only.
+- **`logs`** reads ComfyUI's own log (`<ComfyUI>/user/comfyui_<port>.log`).
+- **`install`** runs `scripts/install-comfyui.ps1` on `COMFYOPS_COMFYUI_DIR` in the background:
+  git clone, Python 3.12 venv, CUDA torch, requirements. Several GB. On an existing folder it
+  repairs and deletes nothing. It downloads no models. Needs git, uv and PowerShell.
+- **`update`** needs ComfyUI stopped and a git checkout on a branch. In the background it runs
+  `git pull --ff-only` and installs the new requirements with uv. It does not update custom
+  nodes.
+
+`install` and `update` return at once; `status` then carries `task` with `state` (running,
+succeeded, failed) and `output_tail`. The full output is in `data/comfyui_<operation>.log`.
+One task runs at a time, and its state is lost when this server restarts.
+
 ## comfy_comic
 
 Panel-by-panel cartoon generation + strip assembly (Drive 2026-11-03 two-pass hybrid).
