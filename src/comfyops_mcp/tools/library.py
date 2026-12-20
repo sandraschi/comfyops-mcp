@@ -30,6 +30,16 @@ def _init_db():
                 created_at TEXT
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS projects (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE COLLATE NOCASE, description TEXT,
+                created_at TEXT, updated_at TEXT
+            )
+        """)
+        # Databases made before projects existed lack the column.
+        if "project_id" not in {row[1] for row in conn.execute("PRAGMA table_info(generations)")}:
+            conn.execute("ALTER TABLE generations ADD COLUMN project_id INTEGER")
 
 
 def record_generation(
@@ -40,24 +50,20 @@ def record_generation(
     seed: int,
     model: str = "",
     outputs: list | None = None,
+    project_id: int | None = None,
 ) -> None:
     """Persist a completed generation to the library (shared by MCP tool and REST)."""
     _init_db()
+    now = datetime.now(UTC).isoformat()
     with sqlite3.connect(str(_db_path())) as conn:
         conn.execute(
             "INSERT OR IGNORE INTO generations "
-            "(prompt_id, workflow_id, prompt, seed, model, params, outputs, created_at) "
-            "VALUES (?, ?, ?, ?, ?, '{}', ?, ?)",
-            (
-                prompt_id,
-                workflow_id,
-                prompt_text,
-                seed,
-                model,
-                json.dumps(outputs or []),
-                datetime.now(UTC).isoformat(),
-            ),
+            "(prompt_id, workflow_id, prompt, seed, model, params, outputs, created_at, project_id) "
+            "VALUES (?, ?, ?, ?, ?, '{}', ?, ?, ?)",
+            (prompt_id, workflow_id, prompt_text, seed, model, json.dumps(outputs or []), now, project_id),
         )
+        if project_id is not None:
+            conn.execute("UPDATE projects SET updated_at = ? WHERE id = ?", (now, project_id))
 
 
 def register_tools(mcp: FastMCP):

@@ -33,6 +33,7 @@ def register_tools():
     from comfyops_mcp.tools.models_tool import register_tools as reg_models
     from comfyops_mcp.tools.nodes_tool import register_tools as reg_nodes
     from comfyops_mcp.tools.prefab.cards import register_prefab_cards
+    from comfyops_mcp.tools.projects_tool import register_tools as reg_projects
     from comfyops_mcp.tools.server_tool import register_tools as reg_server
     from comfyops_mcp.tools.workflows import register_tools as reg_wf
 
@@ -45,6 +46,7 @@ def register_tools():
     reg_comics(mcp)
     reg_jobs(mcp)
     reg_server(mcp)
+    reg_projects(mcp)
     register_prefab_cards(mcp)
 
 

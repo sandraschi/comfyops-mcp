@@ -11,6 +11,7 @@ from fastmcp import Context, FastMCP
 from comfyops_mcp import config as _cfg
 from comfyops_mcp import jobs as _jobs
 from comfyops_mcp import official_templates as _tpl
+from comfyops_mcp import projects as _projects
 from comfyops_mcp.comfyui_manager import (
     check_vram,
     ensure_comfyui_running,
@@ -84,6 +85,7 @@ def register_tools(mcp: FastMCP):
             str | None, "Input image for i2v/inpaint/edit/upscale: local file path or base64."
         ] = None,
         auto_install_nodes: Annotated[bool | None, "Install missing custom nodes via ComfyUI-Manager."] = None,
+        project: Annotated[str | None, "File the result under this project (name or id from comfy_projects)."] = None,
         wait: Annotated[
             bool, "False: return the job id right after queueing (use for video and 3D); follow it with comfy_jobs."
         ] = True,
@@ -118,6 +120,17 @@ def register_tools(mcp: FastMCP):
         and checked through this server. If none is ready, error_type
         "no_ready_template" lists the closest ones and how to download them.
         """
+        project_id = None
+        if project:
+            project_id = _projects.resolve_id(project)
+            if project_id is None:
+                return {
+                    "success": False,
+                    "error": f"No project '{project}'.",
+                    "error_type": "not_found",
+                    "suggestions": [f"comfy_projects(operation='create', name='{project}')"],
+                }
+
         boot = await ensure_comfyui_running()
         if not boot.get("ok"):
             return {
@@ -213,7 +226,13 @@ def register_tools(mcp: FastMCP):
             return {"success": False, "error": result["error"], "error_type": "comfyui"}
 
         prompt_id = result["prompt_id"]
-        record = {"workflow_id": workflow_id, "prompt_text": prompt, "seed": seed_val, "model": workflow_id}
+        record = {
+            "workflow_id": workflow_id,
+            "prompt_text": prompt,
+            "seed": seed_val,
+            "model": workflow_id,
+            "project_id": project_id,
+        }
         still_running = {
             "prompt_id": prompt_id,
             "job_id": prompt_id,
@@ -251,6 +270,7 @@ def register_tools(mcp: FastMCP):
             seed=seed_val,
             model=workflow_id,
             outputs=generation.get("outputs", []),
+            project_id=project_id,
         )
         response = {
             "success": True,

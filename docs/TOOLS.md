@@ -17,6 +17,7 @@ Generate images, video, upscales, and inpaints via curated ComfyUI workflows.
 | `negative_prompt` | str | No | Things to avoid |
 | `image_input` | str | No | Input image for i2v/inpaint/edit/upscale: local file path or base64. It is uploaded to ComfyUI's input folder |
 | `wait` | bool | No | Default true. False returns the job id right after queueing; follow it with `comfy_jobs`. Use for video and 3D |
+| `project` | str | No | File the result under this project (name or id). An unknown project is refused before anything is queued |
 
 A wait that runs past `COMFYOPS_TIMEOUT` returns `error_type` `timeout` with `job_id`. The job
 is not stopped: follow or cancel it with `comfy_jobs`. Each output carries its full `path`.
@@ -233,6 +234,40 @@ Browse and record generations.
 | `limit` | int | No | Max results (default 20) |
 | `query` | str | For search | Search text across prompts |
 | `prompt_id` | str | For record | Prompt ID to record |
+
+## comfy_projects
+
+Group generations into named projects and get their output files back.
+
+**Operations:** create, list, get, update, delete, add, remove
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `operation` | Literal | Yes | Operation |
+| `project` | str | For get, update, delete, add | Project name (case does not matter) or id |
+| `name` | str | For create | The name. For update: the new name |
+| `description` | str | No | create, update: what the project is for |
+| `job_id` | str | For add, remove | Job id of a completed generation |
+| `limit` | int | No | list: most projects. get: most generations. Default 20 |
+
+A project is a name, a description and the generations filed under it. It owns no files.
+
+- File a generation as it is made: `comfy_generate(..., project="fox short")`. With
+  `wait=False` it is filed when `comfy_jobs` first sees the job completed.
+- File one afterwards with `add`; take it out with `remove`. A generation is in one project
+  at most.
+- `get` returns the project and its generations, newest first: `job_id`, `workflow_id`,
+  `prompt`, `seed`, `created_at` and `outputs`, each file with its `path` and `exists`
+  (whether it is still on disk).
+- `list` returns each project with its generation count, plus `unfiled_generations`.
+- `delete` removes only the project. Its generations stay in the library, unfiled, and no
+  file is deleted.
+
+Names are unique whatever the case; a name made only of digits is refused because it would be
+read as an id. Errors: `not_found` (lists existing projects), `exists`, `validation`.
+
+Projects live in `data/library.sqlite3` next to the generations. MCP only: the REST API and
+the dashboard have no project routes.
 
 ## comfy_agentic_assist
 

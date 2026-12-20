@@ -119,6 +119,7 @@ All three were run this way on 2026-12-20; `docs/TOOLS.md` lists the templates a
 | `comfy_models` | list_installed, download, download_template, check_vram, health |
 | `comfy_jobs` | status (with live progress), wait, cancel, list |
 | `comfy_server` | status (find ComfyUI, version, update check), start, stop, restart, logs, install, update |
+| `comfy_projects` | create, list, get, update, delete; add and remove generations. Output files of each generation with paths |
 | `comfy_library` | recent, search, record |
 | `comfy_agentic_assist` | Multi-step via MCP sampling |
 
