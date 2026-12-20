@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from fastmcp import FastMCP
 
 from comfyops_mcp import config as _cfg
+from comfyops_mcp import official_templates as _tpl
 from comfyops_mcp.comfyui_manager import check_health, check_vram, list_models
 
 logger = logging.getLogger(__name__)
@@ -81,7 +82,7 @@ def register_tools(mcp: FastMCP):
     @mcp.tool(annotations={"readonly": False})
     async def comfy_models(
         operation: Annotated[
-            Literal["list_installed", "download", "check_vram", "health"],
+            Literal["list_installed", "download", "download_template", "check_vram", "health"],
             "Operation to perform.",
         ],
         model_vram_gb: Annotated[float | None, "Estimated VRAM for check_vram."] = None,
@@ -95,8 +96,13 @@ def register_tools(mcp: FastMCP):
         ] = None,
         dest_name: Annotated[str | None, "Optional destination filename (defaults to filename)."] = None,
         sha256: Annotated[str | None, "Expected sha256 of the file (verified when provided)."] = None,
+        template: Annotated[str | None, "Official template id for download_template."] = None,
     ) -> dict:
         """Manage local models, download from Hugging Face (hash-verified), and check GPU VRAM.
+
+        `download_template` fetches every model file an official template needs and
+        does not have yet, into the right ComfyUI folders. It can be many GB and
+        returns only when all files are done: check comfy_workflows template_get first.
 
         ## Return Format
         {"success": bool, "models": [...], "download": {...}, "vram": {...}, "health": {...}}
@@ -107,6 +113,7 @@ def register_tools(mcp: FastMCP):
             comfy_models(operation="download", hf_repo="org/model", filename="m.safetensors",
                          target="diffusion_models", sha256="<hash>")
             comfy_models(operation="health")
+            comfy_models(operation="download_template", template="image_flux2_klein_text_to_image")
         """
         if operation == "list_installed":
             models = await list_models()
@@ -160,6 +167,52 @@ def register_tools(mcp: FastMCP):
                     f"Downloaded {filename} ({dl['size_mb']} MB) to {dest} "
                     f"{'with sha256 verification' if dl['verified'] else '- UNVERIFIED (no sha256 provided)'}"
                 ),
+            }
+
+        if operation == "download_template":
+            workflow = _tpl.load_template(template or "")
+            if workflow is None:
+                return {
+                    "success": False,
+                    "error": f"Template '{template}' not found.",
+                    "suggestions": ["comfy_workflows(operation='templates', query=...)"],
+                }
+            root = _download_root()
+            if root is None:
+                return {
+                    "success": False,
+                    "error": f"No existing models folder in COMFYOPS_MODELS_DIR ({_cfg.MODELS_DIR}).",
+                    "error_type": "config",
+                }
+            results = []
+            for model in _tpl.template_models(workflow):
+                item = {"name": model["name"], "directory": model["directory"]}
+                results.append(item)
+                if model["installed"]:
+                    item["status"] = "already_installed"
+                    continue
+                rel = Path(model["directory"]) / model["name"]
+                url = model["url"]
+                if rel.is_absolute() or ".." in rel.parts or not url.startswith(f"{_HF_BASE}/"):
+                    item.update(status="skipped", error=f"Not a Hugging Face download or unsafe path: {url}")
+                    continue
+                headers = {"Authorization": f"Bearer {_cfg.HF_TOKEN}"} if _cfg.HF_TOKEN else {}
+                try:
+                    dl = await _download_file(url, root / rel, model["sha256"], headers)
+                except Exception as exc:
+                    dl = {"ok": False, "error": str(exc)}
+                if dl.get("ok"):
+                    item.update(status="downloaded", size_mb=dl["size_mb"], verified=dl["verified"], path=dl["path"])
+                else:
+                    item.update(status="failed", error=dl.get("error", "download failed"))
+            failed = [r for r in results if r["status"] in ("failed", "skipped")]
+            done = [r for r in results if r["status"] == "downloaded"]
+            return {
+                "success": not failed,
+                "template": template,
+                "models": results,
+                "message": f"{len(done)} downloaded, {len(results) - len(done) - len(failed)} already installed, "
+                f"{len(failed)} failed.",
             }
 
         if operation == "check_vram":

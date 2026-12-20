@@ -327,6 +327,9 @@ def get_workflow_depot() -> list:
     wf_dir = Path(_cfg.WORKFLOWS_DIR)
     if not wf_dir.exists():
         return []
+    from comfyops_mcp.official_templates import installed_model_names, missing_model_files
+
+    installed = installed_model_names()
     workflows = []
     for f in sorted(wf_dir.glob("*.json")):
         wf_id = f.stem
@@ -338,9 +341,13 @@ def get_workflow_depot() -> list:
         meta = workflow.get("_meta", {})
         sidecar = f.with_suffix(".md")
         docs = sidecar.read_text(encoding="utf-8") if sidecar.exists() else ""
+        # Many depot files were written by hand and name model files nobody has.
+        missing = [] if isinstance(workflow.get("nodes"), list) else missing_model_files(workflow, installed)
         workflows.append(
             {
                 "id": wf_id,
+                "runnable": not missing,
+                "missing_models": missing,
                 "name": meta.get("name", wf_id),
                 "description": meta.get("description", ""),
                 "model_type": meta.get("model_type", "image"),

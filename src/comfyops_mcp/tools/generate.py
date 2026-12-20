@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from fastmcp import Context, FastMCP
 
 from comfyops_mcp import config as _cfg
+from comfyops_mcp import official_templates as _tpl
 from comfyops_mcp.comfyui_manager import (
     check_vram,
     ensure_comfyui_running,
@@ -65,7 +66,9 @@ def register_tools(mcp: FastMCP):
     @mcp.tool(annotations={"readonly": False})
     async def comfy_generate(
         operation: Annotated[Literal["image", "video", "upscale", "inpaint", "edit"], "Generation type."],
-        workflow_id: Annotated[str, "Workflow ID from comfy_workflows/list."],
+        workflow_id: Annotated[
+            str, "Workflow id from comfy_workflows list, or an official template id from comfy_workflows templates."
+        ],
         prompt: Annotated[str, "Text prompt for generation."],
         seed: Annotated[int | None, "Random seed for reproducibility. Omit for random."] = None,
         size: Annotated[str | None, "Image size as WxH (e.g. '1024x1024')."] = None,
@@ -102,23 +105,21 @@ def register_tools(mcp: FastMCP):
                 "suggestions": boot.get("suggestions", ["Set COMFYOPS_COMFYUI_DIR."]),
             }
 
-        wf_path = Path(_cfg.WORKFLOWS_DIR) / f"{workflow_id}.json"
-        if not wf_path.exists():
-            return {
-                "success": False,
-                "error": f"Workflow '{workflow_id}' not found.",
-                "suggestions": ["Use comfy_workflows/list to see available workflows."],
-            }
+        found = resolve_workflow(workflow_id, boot.get("comfyui_version"))
+        if not found["ok"]:
+            return {"success": False, **{k: v for k, v in found.items() if k != "ok"}}
+        workflow, is_template = found["workflow"], found["is_template"]
 
-        model_vram = _MODEL_VRAM_MAP.get(workflow_id, 6.0)
-        vram = await check_vram(model_vram)
-        if not vram["ok"]:
-            return {
-                "success": False,
-                "error": vram["error"],
-                "error_type": "vram",
-                "suggestions": ["Close other GPU apps (LM Studio, Ollama).", "Try a smaller model workflow."],
-            }
+        if not is_template:
+            # Templates have no VRAM estimate here; ComfyUI offloads by itself.
+            vram = await check_vram(_MODEL_VRAM_MAP.get(workflow_id, 6.0))
+            if not vram["ok"]:
+                return {
+                    "success": False,
+                    "error": vram["error"],
+                    "error_type": "vram",
+                    "suggestions": ["Close other GPU apps (LM Studio, Ollama).", "Try a smaller model workflow."],
+                }
 
         if image_input:
             uploaded = await upload_image(image_input)
@@ -126,14 +127,21 @@ def register_tools(mcp: FastMCP):
                 return {"success": False, "error": uploaded["error"], "error_type": "image_input"}
             image_input = uploaded["name"]
 
-        workflow = json.loads(wf_path.read_text(encoding="utf-8"))
         seed_val = seed if seed is not None else random.randint(0, 2**32 - 1)
-        workflow = _apply_params(workflow, prompt, seed_val, size, negative_prompt, image_input)
+        params = (prompt, seed_val, size, negative_prompt, image_input)
 
         info = await get_object_info()
-        api_wf = normalize_for_prompt(workflow, info.get("object_info") if info.get("ok") else None)
+        if is_template and not info.get("ok"):
+            return {
+                "success": False,
+                "error": info.get("error", "ComfyUI node list unavailable"),
+                "error_type": "connection",
+            }
+        api_wf, applied = to_prompt(workflow, is_template, info.get("object_info") if info.get("ok") else None, *params)
         if info.get("ok"):
-            node_check = await ensure_workflow_nodes(workflow, auto_install=auto_install_nodes)
+            node_check = await ensure_workflow_nodes(
+                api_wf if is_template else workflow, auto_install=auto_install_nodes
+            )
             if not node_check.get("valid"):
                 return {
                     "success": False,
@@ -150,7 +158,9 @@ def register_tools(mcp: FastMCP):
                 }
             if node_check.get("installed"):
                 info = await get_object_info()
-                api_wf = normalize_for_prompt(workflow, info.get("object_info") if info.get("ok") else None)
+                api_wf, applied = to_prompt(
+                    workflow, is_template, info.get("object_info") if info.get("ok") else None, *params
+                )
 
         result = await queue_prompt(api_wf)
         if not result["ok"]:
@@ -170,13 +180,66 @@ def register_tools(mcp: FastMCP):
             model=workflow_id,
             outputs=generation.get("outputs", []),
         )
-        return {
+        response = {
             "success": True,
             "prompt_id": prompt_id,
             "outputs": generation.get("outputs", []),
             "seed": seed_val,
             "message": f"Generated {len(generation.get('outputs', []))} file(s) with seed {seed_val}.",
         }
+        if applied is not None:
+            response["applied"] = applied
+        return response
+
+
+def resolve_workflow(workflow_id: str, comfyui_version: str | None = None) -> dict:
+    """Find a workflow by id: the local depot first, then the official templates.
+
+    A template is refused here when it needs a newer ComfyUI or model files that
+    are not installed, so the caller never queues a job that cannot run.
+    """
+    wf_path = Path(_cfg.WORKFLOWS_DIR) / f"{workflow_id}.json"
+    if wf_path.exists():
+        return {"ok": True, "workflow": json.loads(wf_path.read_text(encoding="utf-8")), "is_template": False}
+
+    workflow = _tpl.load_template(workflow_id)
+    if workflow is None:
+        return {
+            "ok": False,
+            "error": f"Workflow '{workflow_id}' not found.",
+            "error_type": "not_found",
+            "suggestions": [
+                "comfy_workflows(operation='list') - local depot.",
+                "comfy_workflows(operation='templates', query=...) - official ComfyUI templates.",
+            ],
+        }
+
+    needed = (_tpl.get_entry(workflow_id) or {}).get("minComfyUIVersion", "")
+    if needed and comfyui_version and _tpl.version_tuple(comfyui_version) < _tpl.version_tuple(needed):
+        return {
+            "ok": False,
+            "error": f"Template '{workflow_id}' needs ComfyUI {needed} or newer; {comfyui_version} is installed.",
+            "error_type": "comfyui_version",
+        }
+    missing = [m for m in _tpl.template_models(workflow) if not m["installed"]]
+    if missing:
+        return {
+            "ok": False,
+            "error": f"Template '{workflow_id}' needs {len(missing)} model file(s) that are not installed.",
+            "error_type": "missing_models",
+            "missing_models": [{"name": m["name"], "directory": m["directory"]} for m in missing],
+            "suggestions": [f"comfy_models(operation='download_template', template='{workflow_id}')"],
+        }
+    return {"ok": True, "workflow": workflow, "is_template": True}
+
+
+def to_prompt(workflow, is_template, object_info, prompt, seed, size, negative_prompt, image_input):
+    """API prompt with the caller's parameters written in. Returns (prompt, applied or None)."""
+    api_wf = normalize_for_prompt(workflow, object_info)
+    if is_template:
+        applied = _tpl.apply_params(api_wf, prompt or None, negative_prompt, seed, size, image_input)
+        return api_wf, applied
+    return _apply_params(api_wf, prompt, seed, size, negative_prompt, image_input), None
 
 
 def _apply_params(workflow, prompt, seed, size, negative_prompt, image_input):

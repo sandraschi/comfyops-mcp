@@ -31,7 +31,7 @@ from comfyops_mcp.manager_install import (
     install_packages,
     manager_status,
 )
-from comfyops_mcp.tools.generate import _MODEL_VRAM_MAP, _apply_params
+from comfyops_mcp.tools.generate import _MODEL_VRAM_MAP, resolve_workflow, to_prompt
 from comfyops_mcp.tools.library import record_generation
 from comfyops_mcp.workflow_utils import normalize_for_prompt, parse_workflow_json, validate_node_types
 
@@ -295,6 +295,7 @@ async def api_generate(request: Request) -> JSONResponse:
     if not workflow_id:
         return JSONResponse({"success": False, "error": "workflow_id required."}, status_code=400)
 
+    comfyui_version = None
     if ensure:
         boot = await ensure_comfyui_running()
         if not boot.get("ok"):
@@ -306,22 +307,25 @@ async def api_generate(request: Request) -> JSONResponse:
                 },
                 status_code=503,
             )
+        comfyui_version = boot.get("comfyui_version")
 
-    model_vram = _MODEL_VRAM_MAP.get(workflow_id, 6.0)
-    vram = await check_vram(model_vram)
-    if not vram.get("ok"):
-        return JSONResponse(
-            {
-                "success": False,
-                "error": vram.get("error"),
-                "error_type": "vram",
-            },
-            status_code=503,
-        )
+    found = resolve_workflow(workflow_id, comfyui_version)
+    if not found["ok"]:
+        status = 404 if found.get("error_type") == "not_found" else 409
+        return JSONResponse({"success": False, **{k: v for k, v in found.items() if k != "ok"}}, status_code=status)
+    workflow, is_template = found["workflow"], found["is_template"]
 
-    wf_path = Path(_cfg.WORKFLOWS_DIR) / f"{workflow_id}.json"
-    if not wf_path.exists():
-        return JSONResponse({"success": False, "error": f"Workflow '{workflow_id}' not found."}, status_code=404)
+    if not is_template:
+        vram = await check_vram(_MODEL_VRAM_MAP.get(workflow_id, 6.0))
+        if not vram.get("ok"):
+            return JSONResponse(
+                {
+                    "success": False,
+                    "error": vram.get("error"),
+                    "error_type": "vram",
+                },
+                status_code=503,
+            )
 
     if image_input:
         uploaded = await upload_image(image_input)
@@ -331,15 +335,16 @@ async def api_generate(request: Request) -> JSONResponse:
             )
         image_input = uploaded["name"]
 
-    workflow = json.loads(wf_path.read_text(encoding="utf-8"))
     seed_val = int(seed) if seed is not None else random.randint(0, 2**32 - 1)
-    workflow = _apply_params(workflow, prompt, seed_val, size, negative_prompt, image_input)
+    params = (prompt, seed_val, size, negative_prompt, image_input)
 
     info = await get_object_info()
-    api_wf = normalize_for_prompt(workflow, info.get("object_info") if info.get("ok") else None)
+    if is_template and not info.get("ok"):
+        return JSONResponse({"success": False, "error": info.get("error"), "error_type": "connection"}, status_code=503)
+    api_wf, _applied = to_prompt(workflow, is_template, info.get("object_info") if info.get("ok") else None, *params)
 
     if info.get("ok"):
-        node_check = await ensure_workflow_nodes(workflow, auto_install=auto_install_nodes)
+        node_check = await ensure_workflow_nodes(api_wf if is_template else workflow, auto_install=auto_install_nodes)
         if not node_check.get("valid"):
             return JSONResponse(
                 {
@@ -354,7 +359,9 @@ async def api_generate(request: Request) -> JSONResponse:
             )
         if node_check.get("installed"):
             info = await get_object_info()
-            api_wf = normalize_for_prompt(workflow, info.get("object_info") if info.get("ok") else None)
+            api_wf, _applied = to_prompt(
+                workflow, is_template, info.get("object_info") if info.get("ok") else None, *params
+            )
 
     result = await queue_prompt(api_wf)
     if not result.get("ok"):

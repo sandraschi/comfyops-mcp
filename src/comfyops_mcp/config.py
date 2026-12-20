@@ -19,6 +19,9 @@ WORKFLOWS_DIR = os.environ.get(
     "COMFYOPS_WORKFLOWS_DIR", os.path.join(os.path.dirname(__file__), "..", "..", "workflows")
 )
 
+# Official workflow templates. Empty = find them in ComfyUI's own venv.
+TEMPLATES_DIR = os.environ.get("COMFYOPS_TEMPLATES_DIR", "")
+
 MAX_QUEUE_SIZE = int(os.environ.get("COMFYOPS_MAX_QUEUE", "5"))
 GENERATION_TIMEOUT = int(os.environ.get("COMFYOPS_TIMEOUT", "300"))
 COMFYUI_PYTHON = os.environ.get("COMFYOPS_COMFYUI_PYTHON", "")
