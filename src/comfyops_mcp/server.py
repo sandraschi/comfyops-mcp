@@ -113,6 +113,7 @@ def _run_http(port: int):
         )
 
     from comfyops_mcp import rest_api as _rest
+    from comfyops_mcp import rest_server as _rest_srv
 
     app = Starlette(
         routes=[
@@ -120,6 +121,11 @@ def _run_http(port: int):
             Route("/api/v1/diagnostics", endpoint=diagnostics),
             Route("/api/comfyui/health", endpoint=_rest.api_comfyui_health),
             Route("/api/comfyui/ensure", endpoint=_rest.api_comfyui_ensure, methods=["POST"]),
+            Route("/api/comfyui/status", endpoint=_rest_srv.api_comfyui_status),
+            Route("/api/comfyui/start", endpoint=_rest_srv.api_comfyui_start, methods=["POST"]),
+            Route("/api/comfyui/stop", endpoint=_rest_srv.api_comfyui_stop, methods=["POST"]),
+            Route("/api/comfyui/restart", endpoint=_rest_srv.api_comfyui_restart, methods=["POST"]),
+            Route("/api/comfyui/install", endpoint=_rest_srv.api_comfyui_install, methods=["POST"]),
             Route("/api/workflows", endpoint=_rest.api_workflows_list),
             Route("/api/workflows/validate", endpoint=_rest.api_workflows_validate, methods=["POST"]),
             Route("/api/workflows/{workflow_id}", endpoint=_rest.api_workflows_get),
