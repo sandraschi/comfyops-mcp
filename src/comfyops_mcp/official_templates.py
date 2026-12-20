@@ -214,6 +214,142 @@ def _set(api: dict, node_id: str, key: str, value: Any) -> None:
     inputs[key] = value
 
 
+def _titled(api: dict, *words: str) -> list[str]:
+    """Primitive nodes whose canvas title contains one of `words`."""
+    found = []
+    for node_id, node in api.items():
+        title = str((node.get("_meta") or {}).get("title", "")).lower()
+        if str(node.get("class_type", "")).startswith("Primitive") and "value" in node["inputs"]:
+            if any(word in title for word in words):
+                found.append(node_id)
+    return found
+
+
+def _set_seconds(api: dict, seconds: float) -> bool:
+    """Set a video's length. Templates expose it as a "duration" knob in seconds, or as a frame count."""
+    durations = _titled(api, "duration", "seconds")
+    for node_id in durations:
+        whole = api[node_id]["class_type"] == "PrimitiveInt"
+        api[node_id]["inputs"]["value"] = max(1, round(seconds)) if whole else float(seconds)
+    if durations:
+        return True
+
+    rates = [api[n]["inputs"]["value"] for n in _titled(api, "fps", "frame rate")]
+    rates += [n["inputs"]["fps"] for n in api.values() if n.get("class_type") == "CreateVideo" and "fps" in n["inputs"]]
+    fps = next((r for r in rates if isinstance(r, int | float) and not isinstance(r, bool) and r > 0), None)
+    if fps is None:
+        return False
+    # Video models take 4n+1 frames.
+    frames = max(1, round(seconds * fps) // 4 * 4 + 1)
+    done = False
+    for node_id in _titled(api, "length", "frames"):
+        api[node_id]["inputs"]["value"] = frames
+        done = True
+    for node in api.values():
+        if isinstance(node["inputs"].get("length"), int) and not isinstance(node["inputs"]["length"], bool):
+            node["inputs"]["length"] = frames
+            done = True
+    return done
+
+
+_FILE_LOADERS = ("LoadImage", "LoadVideo", "LoadAudio", "Load3D", "LoadImageMask")
+
+# operation -> (kind, tag when no image is given, tag when one is)
+_TASKS = {
+    "image": ("image", "Text to Image", "Image Edit"),
+    "edit": ("image", "Image Edit", "Image Edit"),
+    "inpaint": ("image", "Inpainting", "Inpainting"),
+    "upscale": ("image", "Image Upscale", "Image Upscale"),
+    "video": ("video", "Text to Video", "Image to Video"),
+    "model_3d": ("3d", "Image to 3D", "Image to 3D"),
+}
+
+# Templates run end to end through comfy_generate on a real GPU, with the output looked at.
+VERIFIED = {
+    "image_flux2_klein_image_edit_4b_distilled",
+    "image_minimax_h3_t2i",
+    "video_minimax_h3_i2v",
+    "3d_pixal3d_trellis2_image_to_model",
+}
+
+
+def reachable(api: dict, object_info: dict) -> set[str]:
+    """Nodes an output node depends on. ComfyUI runs only these."""
+    queue = [k for k, n in api.items() if (object_info.get(n.get("class_type")) or {}).get("output_node")]
+    seen: set[str] = set()
+    while queue:
+        node_id = queue.pop()
+        if node_id in seen or node_id not in api:
+            continue
+        seen.add(node_id)
+        queue.extend(v[0] for v in api[node_id]["inputs"].values() if _is_link(v))
+    return seen
+
+
+def input_loaders(workflow: dict, object_info: dict | None) -> list[str]:
+    """Types of the file-loading nodes a run really uses, sorted.
+
+    The template index also lists loaders that are wired to switched-off
+    branches, so with the node list the converted graph is walked from its
+    outputs. Without it the count is of every active loader.
+    """
+    if not object_info:
+        return sorted(n.get("type") for n in _active_nodes(workflow) if n.get("type") in _FILE_LOADERS)
+    from comfyops_mcp.ui_graph import canvas_to_api
+
+    api = canvas_to_api(workflow, object_info)
+    live = reachable(api, object_info)
+    return sorted(api[k]["class_type"] for k in live if api[k]["class_type"] in _FILE_LOADERS)
+
+
+def pick(
+    operation: str,
+    has_image: bool,
+    comfyui_version: str | None = None,
+    object_info: dict | None = None,
+    limit: int = 3,
+) -> dict:
+    """Choose a template for a task: one whose models are all installed, verified ones first.
+
+    Only templates whose inputs the caller can fill are considered: no input
+    file without an image, exactly one image with one. `candidates` lists the
+    closest templates that still need downloads.
+    """
+    kind, without, with_image = _TASKS[operation]
+    tag = with_image if has_image else without
+    ready, short = [], []
+    for entry in load_index():
+        if not entry.get("openSource") or entry.get("kind") != kind or tag not in (entry.get("tags") or []):
+            continue
+        needed = entry.get("minComfyUIVersion", "")
+        if needed and comfyui_version and version_tuple(comfyui_version) < version_tuple(needed):
+            continue
+        workflow = load_template(entry["name"])
+        if workflow is None:
+            continue
+        if input_loaders(workflow, object_info) != (["LoadImage"] if has_image else []):
+            continue
+        missing = [m for m in template_models(workflow) if not m["installed"]]
+        (short if missing else ready).append((entry, len(missing)))
+    ready.sort(key=lambda item: (item[0]["name"] in VERIFIED, item[0].get("usage") or 0), reverse=True)
+    short.sort(key=lambda item: (item[1], -(item[0].get("usage") or 0)))
+    return {
+        "task": tag,
+        "template": ready[0][0]["name"] if ready else None,
+        "verified": bool(ready) and ready[0][0]["name"] in VERIFIED,
+        "ready": [entry["name"] for entry, _ in ready],
+        "candidates": [
+            {
+                "id": entry["name"],
+                "title": entry.get("title", ""),
+                "missing_files": count,
+                "total_gb": round((entry.get("size") or 0) / 1024**3, 1),
+            }
+            for entry, count in short[:limit]
+        ],
+    }
+
+
 def _text_node(api: dict, link: Any) -> str | None:
     """Walk upstream along conditioning links to the node that holds the prompt text."""
     queue, seen = [link], set()
@@ -236,6 +372,8 @@ def apply_params(
     seed: int | None = None,
     size: str | None = None,
     image: str | None = None,
+    seconds: float | None = None,
+    object_info: dict | None = None,
 ) -> dict:
     """Write the caller's parameters into an API-format workflow, in place.
 
@@ -243,6 +381,8 @@ def apply_params(
     found by following links, never by node order. Returns what was applied.
     """
     applied = {"prompt": False, "negative_prompt": False, "seed": False, "size": False, "image": False}
+    if seconds:
+        applied["seconds"] = _set_seconds(api, seconds)
 
     positive, negative = set(), set()
     for node in api.values():
@@ -284,7 +424,8 @@ def apply_params(
                     applied["size"] = True
 
     if image:
-        loaders = sorted(k for k, n in api.items() if n.get("class_type") == "LoadImage")
+        live = reachable(api, object_info) if object_info else set(api)
+        loaders = sorted(k for k, n in api.items() if n.get("class_type") == "LoadImage" and k in live)
         if loaders:
             api[loaders[0]]["inputs"]["image"] = image
             applied["image"] = True

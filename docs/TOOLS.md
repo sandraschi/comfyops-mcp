@@ -4,13 +4,14 @@
 
 Generate images, video, upscales, and inpaints via curated ComfyUI workflows.
 
-**Operations:** image, video, upscale, inpaint, edit
+**Operations:** image, video, model_3d, upscale, inpaint, edit
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `operation` | Literal | Yes | Generation type |
-| `workflow_id` | str | Yes | Workflow id from `comfy_workflows` `list`, or an official template id from `templates` |
-| `prompt` | str | Yes | Text prompt |
+| `operation` | Literal | Yes | What to make. `model_3d` turns one image into a 3D model file (GLB) |
+| `workflow_id` | str | No | Workflow id from `comfy_workflows` `list`, or an official template id from `templates`. Omit to let the server pick (see below) |
+| `prompt` | str | No | Text prompt. Not used by `model_3d` |
+| `seconds` | float | No | video: length in seconds |
 | `seed` | int | No | Random seed (same seed = same output) |
 | `size` | str | No | Image size as WxH (e.g. 1024x1024) |
 | `negative_prompt` | str | No | Things to avoid |
@@ -25,6 +26,44 @@ which of prompt, negative_prompt, seed, size and image the template had a place 
 
 A template is refused before queueing with `error_type` `missing_models` (lists the files) or
 `comfyui_version` (template needs a newer ComfyUI).
+
+### Without `workflow_id`
+
+The server picks an official template for the task. The operation and whether an image is
+given decide the task:
+
+| Operation | No image | With `image_input` |
+|-----------|----------|--------------------|
+| `image` | Text to Image | Image Edit |
+| `edit` | - | Image Edit |
+| `video` | Text to Video | Image to Video |
+| `model_3d` | - | Image to 3D |
+| `upscale` | - | Image Upscale |
+| `inpaint` | - | Inpainting |
+
+Only templates whose inputs the call can fill are considered (no input file, or exactly one
+image), whose model files are all installed, and that the running ComfyUI is new enough for.
+Among those, a verified template wins, then the most used one. The response names it as
+`workflow_id` and says `verified`: whether that template has been run through this server and
+its output checked. If none is ready, `error_type` is `no_ready_template`, with `candidates`
+(closest templates, files missing, total size) and the `download_template` calls to make.
+
+Verified on ComfyUI 0.46.0, RTX 4090 24 GB (2026-12-20):
+
+| Task | Template | Run time |
+|------|----------|----------|
+| Text to Image | `image_minimax_h3_t2i` | 46 s |
+| Image Edit | `image_flux2_klein_image_edit_4b_distilled` | 17 s |
+| Image to Video | `video_minimax_h3_i2v` (2 s asked, 2.3 s made, 640x640, 24 fps, with audio) | 134 s |
+| Image to 3D | `3d_pixal3d_trellis2_image_to_model` (GLB, 700k triangles, PBR textures, 63 MB) | 271 s |
+
+`seconds` sets a video's length where the template has a place for it: a knob titled
+"duration" (in seconds), or a frame count computed from the template's frame rate. 38 of the 57
+local video templates have one; `applied.seconds` says whether it landed. Templates round to
+their own frame grid.
+
+`outputs` lists saved files first. Previews that nodes left in ComfyUI's temp folder follow
+with `type: temp`; a 3D run has about ten of them.
 
 ## comfy_workflows
 

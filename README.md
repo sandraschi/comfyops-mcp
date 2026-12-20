@@ -98,11 +98,22 @@ Use `comfy_workflows/register` to add your own exports from the ComfyUI node edi
 `comfy_generate(workflow_id=<template id>, ...)` runs it. Verified end to end:
 `image_flux2_klein_image_edit_4b_distilled`.
 
+**Pictures, video, 3D without choosing a workflow.** Leave `workflow_id` out and the server
+picks an official template that fits and whose models are installed:
+
+```
+comfy_generate(operation="image", prompt="a red fox in fresh snow")
+comfy_generate(operation="video", image_input="fox.png", prompt="the fox turns its head", seconds=2, wait=False)
+comfy_generate(operation="model_3d", image_input="fox.png", wait=False)   # TRELLIS.2 -> GLB
+```
+
+All three were run this way on 2026-12-20; `docs/TOOLS.md` lists the templates and run times.
+
 ## Tools
 
 | Tool | Ops |
 |------|-----|
-| `comfy_generate` | image, video, upscale, inpaint, edit |
+| `comfy_generate` | image, video, model_3d, upscale, inpaint, edit; picks a template when none is named |
 | `comfy_comic` | generate_panel, assemble_strip (two-pass hybrid, WS-first) |
 | `comfy_workflows` | list, get, validate, register, search, discover, templates, template_get |
 | `comfy_models` | list_installed, download, download_template, check_vram, health |

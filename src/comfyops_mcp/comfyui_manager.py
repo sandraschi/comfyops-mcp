@@ -288,13 +288,20 @@ async def ensure_comfyui_running(timeout: int = 120) -> dict:
     return {"ok": False, "error": f"ComfyUI did not become ready within {timeout}s"}
 
 
+_MESH_SUFFIXES = (".glb", ".gltf", ".obj", ".fbx", ".stl", ".ply", ".usdz", ".splat", ".spz", ".ksplat")
+
+
 def _gather_outputs(outputs: dict) -> list:
-    """Extract image/video filenames from ComfyUI node outputs."""
+    """Files a run produced (images, video, audio, 3D), each with its path on disk."""
     files = []
     for _node_id, node_output in outputs.items():
         for _key, data in node_output.items():
             if isinstance(data, list):
                 for item in data:
+                    # 3D savers report a bare path inside the output folder.
+                    if isinstance(item, str) and item.lower().endswith(_MESH_SUFFIXES):
+                        subfolder, _, name = item.replace("\\", "/").rpartition("/")
+                        item = {"filename": name, "subfolder": subfolder, "type": "output"}
                     if isinstance(item, dict):
                         filename = item.get("filename")
                         if filename:
@@ -308,7 +315,8 @@ def _gather_outputs(outputs: dict) -> list:
                                     "path": str(Path(_cfg.COMFYUI_DIR) / kind / subfolder / filename),
                                 }
                             )
-    return files
+    # Saved results first; previews that nodes left in the temp folder after them.
+    return sorted(files, key=lambda f: f["type"] != "output")
 
 
 async def list_models() -> list:

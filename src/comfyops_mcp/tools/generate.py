@@ -1,4 +1,4 @@
-"""comfy_generate portmanteau - image, video, upscale, inpaint, edit."""
+"""comfy_generate portmanteau - image, video, model_3d, upscale, inpaint, edit."""
 
 import json
 import logging
@@ -66,11 +66,17 @@ _MODEL_VRAM_MAP = {
 def register_tools(mcp: FastMCP):
     @mcp.tool(annotations={"readonly": False})
     async def comfy_generate(
-        operation: Annotated[Literal["image", "video", "upscale", "inpaint", "edit"], "Generation type."],
-        workflow_id: Annotated[
-            str, "Workflow id from comfy_workflows list, or an official template id from comfy_workflows templates."
+        operation: Annotated[
+            Literal["image", "video", "model_3d", "upscale", "inpaint", "edit"],
+            "What to make. model_3d turns one image into a 3D model file (GLB).",
         ],
-        prompt: Annotated[str, "Text prompt for generation."],
+        workflow_id: Annotated[
+            str | None,
+            "Workflow id from comfy_workflows list, or an official template id. Omit to let the server pick an "
+            "official template that fits the operation and whose models are installed.",
+        ] = None,
+        prompt: Annotated[str, "Text prompt. Not used by model_3d."] = "",
+        seconds: Annotated[float | None, "video: length in seconds."] = None,
         seed: Annotated[int | None, "Random seed for reproducibility. Omit for random."] = None,
         size: Annotated[str | None, "Image size as WxH (e.g. '1024x1024')."] = None,
         negative_prompt: Annotated[str | None, "Negative prompt."] = None,
@@ -102,6 +108,15 @@ def register_tools(mcp: FastMCP):
                            prompt="a cat surfing on a pizza slice", seed=42)
             comfy_generate(operation="upscale", workflow_id="esrgan-upscale",
                            prompt="", image_input="<base64>")
+            comfy_generate(operation="video", prompt="waves at dusk", seconds=3, wait=False)
+            comfy_generate(operation="model_3d", image_input="C:/pics/chair.png", wait=False)
+
+        Without workflow_id the server picks the most used official template
+        for the task (text or image input decides between text-to-X and
+        image-to-X) among those whose models are installed, and returns its id
+        as "workflow_id" plus "verified": whether that template has been run
+        and checked through this server. If none is ready, error_type
+        "no_ready_template" lists the closest ones and how to download them.
         """
         boot = await ensure_comfyui_running()
         if not boot.get("ok"):
@@ -111,6 +126,29 @@ def register_tools(mcp: FastMCP):
                 "error_type": "connection",
                 "suggestions": boot.get("suggestions", ["Set COMFYOPS_COMFYUI_DIR."]),
             }
+
+        picked = None
+        if not workflow_id:
+            if operation == "model_3d" and not image_input:
+                return {
+                    "success": False,
+                    "error": "model_3d needs image_input: one picture of the object.",
+                    "error_type": "validation",
+                }
+            nodes = await get_object_info()
+            picked = _tpl.pick(operation, bool(image_input), boot.get("comfyui_version"), nodes.get("object_info"))
+            if not picked["template"]:
+                closest = picked["candidates"]
+                return {
+                    "success": False,
+                    "error": f"No official '{picked['task']}' template has all its model files installed.",
+                    "error_type": "no_ready_template",
+                    "candidates": closest,
+                    "suggestions": [
+                        f"comfy_models(operation='download_template', template='{c['id']}')" for c in closest
+                    ],
+                }
+            workflow_id = picked["template"]
 
         found = resolve_workflow(workflow_id, boot.get("comfyui_version"))
         if not found["ok"]:
@@ -135,7 +173,7 @@ def register_tools(mcp: FastMCP):
             image_input = uploaded["name"]
 
         seed_val = seed if seed is not None else random.randint(0, 2**32 - 1)
-        params = (prompt, seed_val, size, negative_prompt, image_input)
+        params = (prompt, seed_val, size, negative_prompt, image_input, seconds)
 
         info = await get_object_info()
         if is_template and not info.get("ok"):
@@ -187,6 +225,8 @@ def register_tools(mcp: FastMCP):
         }
         if applied is not None:
             still_running["applied"] = applied
+        if picked:
+            still_running.update(workflow_id=workflow_id, verified=picked["verified"])
         _jobs.track(prompt_id, len(api_wf), record)
         if not wait:
             return {"success": True, "status": "queued", "message": "Queued; not waiting.", **still_running}
@@ -221,6 +261,8 @@ def register_tools(mcp: FastMCP):
         }
         if applied is not None:
             response["applied"] = applied
+        if picked:
+            response.update(workflow_id=workflow_id, verified=picked["verified"])
         return response
 
 
@@ -265,11 +307,13 @@ def resolve_workflow(workflow_id: str, comfyui_version: str | None = None) -> di
     return {"ok": True, "workflow": workflow, "is_template": True}
 
 
-def to_prompt(workflow, is_template, object_info, prompt, seed, size, negative_prompt, image_input):
+def to_prompt(workflow, is_template, object_info, prompt, seed, size, negative_prompt, image_input, seconds=None):
     """API prompt with the caller's parameters written in. Returns (prompt, applied or None)."""
     api_wf = normalize_for_prompt(workflow, object_info)
     if is_template:
-        applied = _tpl.apply_params(api_wf, prompt or None, negative_prompt, seed, size, image_input)
+        applied = _tpl.apply_params(
+            api_wf, prompt or None, negative_prompt, seed, size, image_input, seconds, object_info
+        )
         return api_wf, applied
     return _apply_params(api_wf, prompt, seed, size, negative_prompt, image_input), None
 

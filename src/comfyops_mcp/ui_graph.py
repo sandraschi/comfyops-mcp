@@ -219,7 +219,11 @@ class _Converter:
                     inputs[name] = found[1]
                 elif "widget" not in inp:
                     inputs.pop(name, None)
-            self.api[f"{graph.prefix}{node['id']}"] = {"class_type": kind, "inputs": inputs}
+            emitted = {"class_type": kind, "inputs": inputs}
+            if node.get("title"):
+                # Templates label their knobs here ("Float (Duration)", "Width").
+                emitted["_meta"] = {"title": str(node["title"])}
+            self.api[f"{graph.prefix}{node['id']}"] = emitted
 
 
 def canvas_to_api(workflow: dict[str, Any], object_info: dict[str, Any] | None) -> dict[str, dict]:
