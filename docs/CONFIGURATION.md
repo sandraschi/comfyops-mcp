@@ -27,7 +27,7 @@ New templates: `flux_dev_panel`, `flux_clean_balloon` (two-pass hybrid).
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `COMFYOPS_TIMEOUT` | `300` | Max seconds to wait for a generation |
+| `COMFYOPS_TIMEOUT` | `300` | Max seconds `comfy_generate` waits for a generation. Past it the job keeps running and is followed with `comfy_jobs` |
 | `COMFYOPS_MAX_QUEUE` | `5` | Max queued jobs (serial execution on single GPU) |
 
 ## Ingest

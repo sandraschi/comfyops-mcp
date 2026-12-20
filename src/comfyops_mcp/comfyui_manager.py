@@ -180,8 +180,11 @@ async def queue_prompt(workflow_json: dict) -> dict:
     Returns prompt_id on success. The prompt_id can be used to poll
     /history/{prompt_id} for the result.
     """
+    from comfyops_mcp import jobs
+
     client = get_client()
-    payload = {"prompt": workflow_json}
+    # ComfyUI sends progress only to the websocket client named here.
+    payload = {"prompt": workflow_json, "client_id": jobs.CLIENT_ID}
     try:
         r = await client.post("/prompt", json=payload, timeout=30)
     except httpx.HTTPStatusError as e:
@@ -230,14 +233,18 @@ async def wait_for_result(prompt_id: str, timeout: int | None = None) -> dict:
             status = entry.get("status", {}) or {}
             status_str = status.get("status_str", "")
             completed = status.get("completed", False)
+            # Failure first: a failed or cancelled job can still have partial outputs.
+            if status_str in ("error", "failed"):
+                messages = status.get("messages", [])
+                if any(m and m[0] == "execution_interrupted" for m in messages):
+                    return {"ok": False, "error": "Job was cancelled.", "cancelled": True, "prompt_id": prompt_id}
+                return {"ok": False, "error": f"Generation failed: {messages}", "prompt_id": prompt_id}
             if completed or status_str == "success" or outputs:
                 await free_vram()
                 return {"ok": True, "outputs": _gather_outputs(outputs), "prompt_id": prompt_id}
-            if status_str in ("error", "failed"):
-                messages = status.get("messages", [])
-                return {"ok": False, "error": f"Generation failed: {messages}", "prompt_id": prompt_id}
             # Still queued/running - keep polling
-    return {"ok": False, "error": f"Timeout after {actual_timeout}s", "prompt_id": prompt_id}
+    # Not a failure of the job: it is still on ComfyUI's queue.
+    return {"ok": False, "error": f"Timeout after {actual_timeout}s", "timed_out": True, "prompt_id": prompt_id}
 
 
 async def get_object_info() -> dict:
@@ -291,11 +298,14 @@ def _gather_outputs(outputs: dict) -> list:
                     if isinstance(item, dict):
                         filename = item.get("filename")
                         if filename:
+                            kind = item.get("type", "output")
+                            subfolder = item.get("subfolder", "")
                             files.append(
                                 {
                                     "filename": filename,
-                                    "type": item.get("type", "output"),
-                                    "subfolder": item.get("subfolder", ""),
+                                    "type": kind,
+                                    "subfolder": subfolder,
+                                    "path": str(Path(_cfg.COMFYUI_DIR) / kind / subfolder / filename),
                                 }
                             )
     return files

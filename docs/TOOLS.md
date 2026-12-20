@@ -15,6 +15,10 @@ Generate images, video, upscales, and inpaints via curated ComfyUI workflows.
 | `size` | str | No | Image size as WxH (e.g. 1024x1024) |
 | `negative_prompt` | str | No | Things to avoid |
 | `image_input` | str | No | Input image for i2v/inpaint/edit/upscale: local file path or base64. It is uploaded to ComfyUI's input folder |
+| `wait` | bool | No | Default true. False returns the job id right after queueing; follow it with `comfy_jobs`. Use for video and 3D |
+
+A wait that runs past `COMFYOPS_TIMEOUT` returns `error_type` `timeout` with `job_id`. The job
+is not stopped: follow or cancel it with `comfy_jobs`. Each output carries its full `path`.
 
 **Returns:** `{success, prompt_id, outputs, seed, message}`. For an official template also `applied`:
 which of prompt, negative_prompt, seed, size and image the template had a place for.
@@ -79,6 +83,39 @@ Manage local models, download from Hugging Face (hash-verified), and check GPU s
 into the matching ComfyUI folders. Hugging Face URLs only. It can be many GB and returns when
 all files are done. With several roots in `COMFYOPS_MODELS_DIR`, files go to the existing root
 with the most free space.
+
+## comfy_jobs
+
+Follow, wait for, cancel and list generation jobs on ComfyUI's queue. A job id is the
+`prompt_id` that `comfy_generate` returns.
+
+**Operations:** status, wait, cancel, list
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `operation` | Literal | Yes | Operation |
+| `job_id` | str | For status/wait/cancel | Job id |
+| `timeout` | int | No | wait: seconds to wait before returning the current status (default 120) |
+| `status` | Literal | No | list: pending, in_progress, completed, failed or cancelled |
+| `limit` | int | No | list: maximum jobs, newest first (default 20) |
+
+**Returns:** `{success, job_id, status, progress, outputs, error, message}`
+
+- `status` is pending, in_progress, completed, failed or cancelled.
+- `progress` (while running): `step`/`steps` of the current sampler, `node`, `nodes_started`,
+  `nodes_total`. Only for jobs this server process queued: ComfyUI pushes progress to the
+  client that queued the job, and the table is lost when the server restarts. Status and
+  outputs come from ComfyUI itself and survive a restart.
+- `outputs` (when ended): each file with `filename` and its full `path` on disk.
+- `wait` returns `timed_out: true` when the job has not ended in time; the job keeps running.
+- `cancel` interrupts a running job or removes a waiting one. A job removed while waiting is
+  gone from ComfyUI: a later `status` answers `not_found`. Cancelling an ended job is not an
+  error (`cancelled: false`).
+
+Typical long job:
+
+    comfy_generate(operation="video", workflow_id=..., prompt=..., wait=False)  -> job_id
+    comfy_jobs(operation="status", job_id=...)   # repeat; or operation="wait"
 
 ## comfy_comic
 

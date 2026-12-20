@@ -28,6 +28,7 @@ def register_tools():
     from comfyops_mcp.tools.agentic import register_tools as reg_agentic
     from comfyops_mcp.tools.comics import register_tools as reg_comics
     from comfyops_mcp.tools.generate import register_tools as reg_gen
+    from comfyops_mcp.tools.jobs_tool import register_tools as reg_jobs
     from comfyops_mcp.tools.library import register_tools as reg_lib
     from comfyops_mcp.tools.models_tool import register_tools as reg_models
     from comfyops_mcp.tools.nodes_tool import register_tools as reg_nodes
@@ -41,6 +42,7 @@ def register_tools():
     reg_lib(mcp)
     reg_agentic(mcp)
     reg_comics(mcp)
+    reg_jobs(mcp)
     register_prefab_cards(mcp)
 
 

@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from fastmcp import Context, FastMCP
 
 from comfyops_mcp import config as _cfg
+from comfyops_mcp import jobs as _jobs
 from comfyops_mcp import official_templates as _tpl
 from comfyops_mcp.comfyui_manager import (
     check_vram,
@@ -77,6 +78,9 @@ def register_tools(mcp: FastMCP):
             str | None, "Input image for i2v/inpaint/edit/upscale: local file path or base64."
         ] = None,
         auto_install_nodes: Annotated[bool | None, "Install missing custom nodes via ComfyUI-Manager."] = None,
+        wait: Annotated[
+            bool, "False: return the job id right after queueing (use for video and 3D); follow it with comfy_jobs."
+        ] = True,
         ctx: Context = None,
     ) -> dict:
         """Generate image, video, or upscale via a curated ComfyUI workflow.
@@ -87,8 +91,11 @@ def register_tools(mcp: FastMCP):
         discriminator selects the workflow type.
 
         ## Return Format
-        {"success": bool, "prompt_id": str, "outputs": [...],
+        {"success": bool, "prompt_id": str, "outputs": [{"filename", "path", ...}],
          "seed": int, "message": str}
+        With wait=False, or when the wait runs past COMFYOPS_TIMEOUT (error_type
+        "timeout"), there are no outputs yet: the job keeps running and "job_id"
+        goes to comfy_jobs (status, wait, cancel).
 
         ## Examples
             comfy_generate(operation="image", workflow_id="flux-klein-t2i",
@@ -162,13 +169,38 @@ def register_tools(mcp: FastMCP):
                     workflow, is_template, info.get("object_info") if info.get("ok") else None, *params
                 )
 
+        await _jobs.ensure_watcher()
         result = await queue_prompt(api_wf)
         if not result["ok"]:
             return {"success": False, "error": result["error"], "error_type": "comfyui"}
 
         prompt_id = result["prompt_id"]
+        record = {"workflow_id": workflow_id, "prompt_text": prompt, "seed": seed_val, "model": workflow_id}
+        still_running = {
+            "prompt_id": prompt_id,
+            "job_id": prompt_id,
+            "seed": seed_val,
+            "suggestions": [
+                f"comfy_jobs(operation='status', job_id='{prompt_id}') - progress, then outputs.",
+                f"comfy_jobs(operation='cancel', job_id='{prompt_id}')",
+            ],
+        }
+        if applied is not None:
+            still_running["applied"] = applied
+        _jobs.track(prompt_id, len(api_wf), record)
+        if not wait:
+            return {"success": True, "status": "queued", "message": "Queued; not waiting.", **still_running}
+
         generation = await wait_for_result(prompt_id, _cfg.GENERATION_TIMEOUT)
 
+        if generation.get("timed_out"):
+            return {
+                "success": False,
+                "error": f"Still running after {_cfg.GENERATION_TIMEOUT}s. The job was not stopped.",
+                "error_type": "timeout",
+                **still_running,
+            }
+        _jobs.settled(prompt_id)
         if not generation["ok"]:
             return {"success": False, "error": generation["error"], "error_type": "generation", "prompt_id": prompt_id}
 
