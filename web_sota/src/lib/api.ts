@@ -1,4 +1,5 @@
-const BASE = "http://localhost:11087";
+// VITE_API_BASE overrides the backend address ("" means same origin, through the dev proxy).
+const BASE: string = import.meta.env.VITE_API_BASE ?? "http://localhost:11087";
 
 export const API_BASE = BASE;
 
@@ -308,4 +309,63 @@ export function downloadItems(items: GalleryItem[], format: "csv" | "json"): voi
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// --- ComfyUI lifecycle ---
+
+export interface ComfyInstall {
+  dir: string;
+  installed: boolean;
+  usable?: boolean;
+  version?: string | null;
+}
+
+export interface ComfyTask {
+  operation: string;
+  state: "running" | "succeeded" | "failed";
+  seconds: number;
+  log?: string;
+  exit_code?: number;
+  output_tail?: string[];
+}
+
+export interface ComfyStatus {
+  ok: boolean;
+  install: ComfyInstall;
+  running: boolean;
+  url: string;
+  running_version?: string;
+  pid?: number | null;
+  other_installs?: string[];
+  other_running?: string;
+  task?: ComfyTask;
+}
+
+export interface ComfyAction {
+  ok: boolean;
+  message?: string;
+  error?: string;
+  error_type?: string;
+  suggestions?: string[];
+  log_tail?: string[];
+}
+
+function post<T>(path: string, body: Record<string, unknown> = {}): Promise<T> {
+  return request<T>(path, { method: "POST", body: JSON.stringify(body) });
+}
+
+export function getComfyStatus(): Promise<ComfyStatus> {
+  return request<ComfyStatus>("/api/comfyui/status");
+}
+
+export function startComfy(): Promise<ComfyAction> {
+  return post<ComfyAction>("/api/comfyui/start");
+}
+
+export function restartComfy(force = false): Promise<ComfyAction> {
+  return post<ComfyAction>("/api/comfyui/restart", { force });
+}
+
+export function installComfy(): Promise<ComfyAction> {
+  return post<ComfyAction>("/api/comfyui/install");
 }

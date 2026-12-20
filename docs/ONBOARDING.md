@@ -58,7 +58,7 @@ uv sync
 .\start.ps1
 ```
 
-**Check it worked:** open `http://127.0.0.1:11088`. The dashboard loads. The ComfyUI KPI says **Offline** - that is correct at this point, because `start.ps1` only starts the backend and the dashboard.
+**Check it worked:** open `http://127.0.0.1:11088`. The dashboard loads. The ComfyUI KPI says **Offline** - that is correct at this point, because `start.ps1` only starts the backend and the dashboard. The ComfyUI panel at the top of the dashboard has the button for the next step: **Download and install ComfyUI** when none is found at `COMFYOPS_COMFYUI_DIR`, **Start ComfyUI** when it is installed but stopped, **Restart ComfyUI** when it runs.
 
 Backend health: `http://127.0.0.1:11087/api/health`
 
@@ -115,7 +115,7 @@ The first run starts ComfyUI automatically (that is when it launches, not at `st
 
 ## Pitfalls
 
-- **ComfyUI offline** - dashboard shows the red onboarding banner; generation tools fail until ComfyUI is up. Check `COMFYOPS_COMFYUI_DIR` and that port 11086 is free.
+- **ComfyUI offline** - the dashboard's ComfyUI panel says so and offers the install or start button; generation tools fail until ComfyUI is up. Check `COMFYOPS_COMFYUI_DIR` and that port 11086 is free.
 - **Empty models dir** - workflows queue and then fail. Fill it; `list_installed` should return more than zero.
 - **Second model drive** - ComfyUI only loads trees declared in its own `extra_model_paths.yaml`. `COMFYOPS_MODELS_DIR` controls what the MCP *lists*, not what ComfyUI *loads*. Set both or you get "model not found" on a model you can see.
 - **`torch.cuda.is_available()` False** - wrong wheels or missing driver. Re-run the installer with the right `-TorchIndexUrl`.

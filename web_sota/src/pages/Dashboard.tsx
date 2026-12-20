@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   checkHealth,
   checkComfyUIHealth,
@@ -10,6 +10,7 @@ import {
   type Workflow as WorkflowType,
 } from "@/lib/api";
 import { Sparkles, Workflow as WorkflowIcon, Cpu, Activity } from "lucide-react";
+import ComfyPanel from "@/components/ComfyPanel";
 
 interface DashboardProps {
   onNavigate: (page: string) => void;
@@ -22,27 +23,28 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   const [workflows, setWorkflows] = useState<WorkflowType[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const [h, ch, m, w] = await Promise.all([
-          checkHealth(),
-          checkComfyUIHealth().catch(() => null),
-          listModels().catch(() => null),
-          listWorkflows().catch(() => []),
-        ]);
-        setHealth(h);
-        setComfyHealth(ch);
-        setModels(m);
-        setWorkflows(w);
-      } catch {
-        // individual errors handled
-      } finally {
-        setLoading(false);
-      }
+  const load = useCallback(async () => {
+    try {
+      const [h, ch, m, w] = await Promise.all([
+        checkHealth(),
+        checkComfyUIHealth().catch(() => null),
+        listModels().catch(() => null),
+        listWorkflows().catch(() => []),
+      ]);
+      setHealth(h);
+      setComfyHealth(ch);
+      setModels(m);
+      setWorkflows(w);
+    } catch {
+      // individual errors handled
+    } finally {
+      setLoading(false);
     }
-    load();
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (loading) {
     return (
@@ -114,32 +116,9 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
             {health.tool_count ?? "?"} tools
           </p>
         )}
-        {!comfyHealth?.ok && (
-          <div
-            data-testid="onboarding-cue"
-            className="mt-5 rounded-lg border-2 border-red-500/80 bg-red-950/50 p-4"
-          >
-            <p className="text-red-200 font-semibold text-sm mb-1">
-              ComfyUI is offline — generation is blocked
-            </p>
-            <p className="text-red-300/80 text-sm mb-3">
-              New machine? Run{" "}
-              <code className="text-red-100">scripts\install-comfyui.ps1</code> in the repo, then
-              start ComfyUI. Already installed? Check{" "}
-              <code className="text-red-100">COMFYOPS_COMFYUI_DIR</code> and the models dir in{" "}
-              <code className="text-red-100">.env</code>.
-            </p>
-            <button
-              type="button"
-              data-testid="onboarding-cta-help"
-              onClick={() => onNavigate("help")}
-              className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-semibold"
-            >
-              Open onboarding Help
-            </button>
-          </div>
-        )}
       </div>
+
+      <ComfyPanel onChanged={load} onNavigate={onNavigate} />
 
       {/* KPI cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

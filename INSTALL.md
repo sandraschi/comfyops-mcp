@@ -77,7 +77,7 @@ COMFYOPS_MODELS_DIR=D:\ComfyUI\models
 | `http://127.0.0.1:11088` | dashboard |
 | Dashboard ComfyUI KPI | `Offline` until ComfyUI is running |
 
-**ComfyUI is not started by `start.ps1`.** It is launched on demand by the first generation (or `POST /api/comfyui/ensure`, or `comfy_models(operation="health")` after a start). That is deliberate: a 6 GB model is not loaded just because you opened a dashboard.
+**ComfyUI is not started by `start.ps1`.** It is launched on demand by the first generation (or the dashboard's **Start ComfyUI** button, `POST /api/comfyui/start`, `POST /api/comfyui/ensure`, or `comfy_models(operation="health")` after a start). That is deliberate: a 6 GB model is not loaded just because you opened a dashboard.
 
 To run ComfyUI yourself:
 

@@ -82,7 +82,7 @@ See [docs/ONBOARDING.md](docs/ONBOARDING.md) for the full first-run (hardware, m
 | Mode | ComfyUI required? | When |
 |------|--------------------|------|
 | MCP tools (stdio/HTTP) | Yes | Generation via Claude Desktop, Cursor, opencode |
-| Dashboard (Vite) | No | Browse workflows, models, library — generation needs ComfyUI |
+| Dashboard (Vite) | No | Install, start and restart ComfyUI with one button; browse workflows, models, library - generation needs ComfyUI |
 | ComfyUI sidecar | Optional | `start.ps1` can launch ComfyUI automatically if `COMFYOPS_COMFYUI_DIR` is set |
 
 ## Workflow Depot
