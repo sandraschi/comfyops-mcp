@@ -46,5 +46,13 @@ def test_cors_allows_dashboard_port():
     assert "CORSMiddleware" in src
 
 
+async def test_tool_names_reports_what_the_server_registered():
+    from comfyops_mcp import server as srv
+
+    srv.register_tools()
+    names = await srv._tool_names()
+    assert {"comfy_generate", "comfy_workflows", "comfy_models", "comfy_nodes", "comfy_library"} <= set(names)
+
+
 def test_mcp_app_name():
     assert mcp.name == "comfyops-mcp"

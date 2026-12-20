@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import base64
+import json
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from comfyops_mcp.comfyui_manager import upload_image
 from comfyops_mcp.tools.generate import _MODEL_VRAM_MAP, _apply_params, register_tools
-from tests.conftest import capture_tool
+from tests.conftest import capture_tool, mock_response
 
 CURATED = {
     "flux-klein-t2i",
@@ -177,3 +180,102 @@ class TestComfyGenerate:
                             result = await tool(operation="image", workflow_id="test-workflow", prompt="x")
         assert result["success"] is False
         assert result["error_type"] == "comfyui"
+
+    async def test_image_input_is_uploaded_and_wired_into_loadimage(self, tool, isolated_config):
+        wf = {
+            "1": {"class_type": "LoadImage", "inputs": {"image": "placeholder.png"}},
+            "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "t", "images": ["1", 0]}},
+        }
+        (isolated_config["workflows"] / "i2i.json").write_text(json.dumps(wf), encoding="utf-8")
+        queued = {}
+
+        async def fake_queue(api_wf):
+            queued["wf"] = api_wf
+            return {"ok": False, "error": "stop here"}
+
+        ok = AsyncMock(return_value={"ok": True, "vram_free": 10, "required": 6})
+        upload = AsyncMock(return_value={"ok": True, "name": "comfyops_abc.png"})
+        with (
+            patch("comfyops_mcp.tools.generate.ensure_comfyui_running", new=AsyncMock(return_value={"ok": True})),
+            patch("comfyops_mcp.tools.generate.check_vram", new=ok),
+            patch("comfyops_mcp.tools.generate.get_object_info", new=AsyncMock(return_value={"ok": False})),
+            patch("comfyops_mcp.tools.generate.upload_image", new=upload),
+            patch("comfyops_mcp.tools.generate.queue_prompt", new=fake_queue),
+        ):
+            await tool(operation="edit", workflow_id="i2i", prompt="x", image_input="QUJD")
+        upload.assert_awaited_once_with("QUJD")
+        assert queued["wf"]["1"]["inputs"]["image"] == "comfyops_abc.png"
+
+    async def test_bad_image_input_stops_before_queueing(self, tool, isolated_config):
+        queue = AsyncMock()
+        with (
+            patch("comfyops_mcp.tools.generate.ensure_comfyui_running", new=AsyncMock(return_value={"ok": True})),
+            patch(
+                "comfyops_mcp.tools.generate.check_vram",
+                new=AsyncMock(return_value={"ok": True, "vram_free": 10, "required": 6}),
+            ),
+            patch(
+                "comfyops_mcp.tools.generate.upload_image",
+                new=AsyncMock(return_value={"ok": False, "error": "not an image"}),
+            ),
+            patch("comfyops_mcp.tools.generate.queue_prompt", new=queue),
+        ):
+            result = await tool(operation="edit", workflow_id="test-workflow", prompt="x", image_input="???")
+        assert result["success"] is False
+        assert result["error_type"] == "image_input"
+        queue.assert_not_awaited()
+
+
+_PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 16
+
+
+class TestUploadImage:
+    def _client(self, mock_comfy_client):
+        mock_comfy_client.post = AsyncMock(
+            return_value=mock_response(200, {"name": "stored.png", "subfolder": "", "type": "input"})
+        )
+        return mock_comfy_client
+
+    async def test_base64_goes_to_upload_endpoint(self, mock_comfy_client):
+        client = self._client(mock_comfy_client)
+        out = await upload_image(base64.b64encode(_PNG).decode())
+        assert out == {"ok": True, "name": "stored.png"}
+        args, kwargs = client.post.call_args
+        assert args[0] == "/upload/image"
+        name, data = kwargs["files"]["image"][:2]
+        assert data == _PNG
+        assert name.endswith(".png")
+
+    async def test_data_url_prefix_is_stripped(self, mock_comfy_client):
+        client = self._client(mock_comfy_client)
+        out = await upload_image("data:image/png;base64," + base64.b64encode(_PNG).decode())
+        assert out["ok"] is True
+        assert client.post.call_args.kwargs["files"]["image"][1] == _PNG
+
+    async def test_local_file_path(self, mock_comfy_client, tmp_path):
+        client = self._client(mock_comfy_client)
+        src = tmp_path / "photo.png"
+        src.write_bytes(_PNG)
+        out = await upload_image(str(src))
+        assert out["ok"] is True
+        name, data = client.post.call_args.kwargs["files"]["image"][:2]
+        assert (name, data) == ("photo.png", _PNG)
+
+    async def test_subfolder_is_part_of_the_name(self, mock_comfy_client):
+        mock_comfy_client.post = AsyncMock(
+            return_value=mock_response(200, {"name": "a.png", "subfolder": "sub", "type": "input"})
+        )
+        out = await upload_image(base64.b64encode(_PNG).decode())
+        assert out["name"] == "sub/a.png"
+
+    async def test_garbage_is_rejected_without_a_request(self, mock_comfy_client):
+        client = self._client(mock_comfy_client)
+        out = await upload_image("this is not an image")
+        assert out["ok"] is False
+        client.post.assert_not_awaited()
+
+    async def test_http_error_is_reported(self, mock_comfy_client):
+        mock_comfy_client.post = AsyncMock(return_value=mock_response(500, text="boom"))
+        out = await upload_image(base64.b64encode(_PNG).decode())
+        assert out["ok"] is False
+        assert "500" in out["error"]

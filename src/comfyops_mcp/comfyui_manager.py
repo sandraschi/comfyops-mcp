@@ -1,6 +1,9 @@
 """ComfyUI sidecar lifecycle management and API client."""
 
 import asyncio
+import base64
+import binascii
+import hashlib
 import json
 import logging
 import subprocess
@@ -124,6 +127,51 @@ async def free_vram() -> dict:
     except Exception as exc:
         logger.warning("free_vram failed: %s", exc)
         return {"ok": False}
+
+
+def _image_suffix(data: bytes) -> str:
+    if data.startswith(b"\xff\xd8"):
+        return ".jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return ".png"
+
+
+async def upload_image(image_input: str) -> dict:
+    """Put an input image into ComfyUI's input folder and return its name.
+
+    LoadImage takes the name of a file in that folder, never image bytes.
+    Accepts a local file path, a base64 string, or a data: URL.
+    """
+    path = Path(image_input) if len(image_input) < 1024 else None
+    try:
+        is_file = bool(path) and path.is_file()
+    except OSError:
+        is_file = False
+    if is_file:
+        data = path.read_bytes()
+        name = path.name
+    else:
+        b64 = image_input.split(",", 1)[1] if image_input.startswith("data:") else image_input
+        try:
+            data = base64.b64decode(b64, validate=True)
+        except (binascii.Error, ValueError):
+            data = b""
+        if not data:
+            return {"ok": False, "error": "image_input is neither an existing file path nor base64 image data."}
+        name = f"comfyops_{hashlib.sha256(data).hexdigest()[:16]}{_image_suffix(data)}"
+    try:
+        r = await get_client().post(
+            "/upload/image", files={"image": (name, data)}, data={"overwrite": "true"}, timeout=60
+        )
+    except Exception as e:
+        return {"ok": False, "error": f"ComfyUI image upload error: {e}"}
+    if r.status_code != 200:
+        return {"ok": False, "error": f"ComfyUI image upload error ({r.status_code}): {r.text[:200]}"}
+    stored = r.json()
+    sub = stored.get("subfolder") or ""
+    stored_name = stored.get("name") or name
+    return {"ok": True, "name": f"{sub}/{stored_name}" if sub else stored_name}
 
 
 async def queue_prompt(workflow_json: dict) -> dict:

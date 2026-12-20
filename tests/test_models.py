@@ -166,3 +166,47 @@ class TestDownload:
             )
         assert result["success"] is True
         assert seen["dest"].endswith("flux2_ae.safetensors")
+
+    async def test_download_with_two_roots_picks_the_one_with_most_free_space(self, tool, tmp_path):
+        from collections import namedtuple
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from comfyops_mcp import config as cfg
+
+        small, big = tmp_path / "small", tmp_path / "big"
+        small.mkdir()
+        big.mkdir()
+        usage = namedtuple("usage", "total used free")
+        seen = {}
+
+        async def fake_download(url, dest, sha256=None, headers=None):
+            seen["dest"] = Path(dest)
+            return {"ok": True, "path": str(dest), "size_bytes": 1, "size_mb": 0.0, "sha256": "x", "verified": False}
+
+        def fake_usage(path):
+            return usage(100, 0, 90 if Path(path) == big else 5)
+
+        with (
+            patch.object(cfg, "MODELS_DIR", f"{small};{big};{tmp_path / 'missing'}"),
+            patch("comfyops_mcp.tools.models_tool.shutil.disk_usage", new=fake_usage),
+            patch("comfyops_mcp.tools.models_tool._download_file", new=fake_download),
+        ):
+            result = await tool(operation="download", hf_repo="org/model", filename="ae.safetensors", target="vae")
+        assert result["success"] is True
+        assert seen["dest"] == big / "vae" / "ae.safetensors"
+
+    async def test_download_without_an_existing_root_fails_cleanly(self, tool, tmp_path):
+        from unittest.mock import AsyncMock, patch
+
+        from comfyops_mcp import config as cfg
+
+        download = AsyncMock()
+        with (
+            patch.object(cfg, "MODELS_DIR", str(tmp_path / "nope")),
+            patch("comfyops_mcp.tools.models_tool._download_file", new=download),
+        ):
+            result = await tool(operation="download", hf_repo="org/model", filename="ae.safetensors", target="vae")
+        assert result["success"] is False
+        assert result["error_type"] == "config"
+        download.assert_not_awaited()

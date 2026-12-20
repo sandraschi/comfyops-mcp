@@ -21,6 +21,7 @@ from comfyops_mcp.comfyui_manager import (
     get_workflow_depot,
     list_models,
     queue_prompt,
+    upload_image,
     wait_for_result,
 )
 from comfyops_mcp.manager_install import (
@@ -321,6 +322,14 @@ async def api_generate(request: Request) -> JSONResponse:
     wf_path = Path(_cfg.WORKFLOWS_DIR) / f"{workflow_id}.json"
     if not wf_path.exists():
         return JSONResponse({"success": False, "error": f"Workflow '{workflow_id}' not found."}, status_code=404)
+
+    if image_input:
+        uploaded = await upload_image(image_input)
+        if not uploaded["ok"]:
+            return JSONResponse(
+                {"success": False, "error": uploaded["error"], "error_type": "image_input"}, status_code=400
+            )
+        image_input = uploaded["name"]
 
     workflow = json.loads(wf_path.read_text(encoding="utf-8"))
     seed_val = int(seed) if seed is not None else random.randint(0, 2**32 - 1)

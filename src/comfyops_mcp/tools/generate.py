@@ -14,6 +14,7 @@ from comfyops_mcp.comfyui_manager import (
     ensure_comfyui_running,
     get_object_info,
     queue_prompt,
+    upload_image,
     wait_for_result,
 )
 from comfyops_mcp.manager_install import ensure_workflow_nodes
@@ -28,6 +29,7 @@ _MODEL_VRAM_MAP = {
     "flux-dev-t2i": 12.0,
     "flux-schnell-t2i": 12.0,
     "qwen-t2i-text": 8.0,
+    "qwen-image-21-omni-fp8": 12.0,
     "zimage-fast": 5.0,
     "sdxl-lora-t2i": 5.5,
     "sdxl-t2i": 7.0,
@@ -68,7 +70,9 @@ def register_tools(mcp: FastMCP):
         seed: Annotated[int | None, "Random seed for reproducibility. Omit for random."] = None,
         size: Annotated[str | None, "Image size as WxH (e.g. '1024x1024')."] = None,
         negative_prompt: Annotated[str | None, "Negative prompt."] = None,
-        image_input: Annotated[str | None, "Base64 image for i2v/inpaint/edit."] = None,
+        image_input: Annotated[
+            str | None, "Input image for i2v/inpaint/edit/upscale: local file path or base64."
+        ] = None,
         auto_install_nodes: Annotated[bool | None, "Install missing custom nodes via ComfyUI-Manager."] = None,
         ctx: Context = None,
     ) -> dict:
@@ -115,6 +119,12 @@ def register_tools(mcp: FastMCP):
                 "error_type": "vram",
                 "suggestions": ["Close other GPU apps (LM Studio, Ollama).", "Try a smaller model workflow."],
             }
+
+        if image_input:
+            uploaded = await upload_image(image_input)
+            if not uploaded["ok"]:
+                return {"success": False, "error": uploaded["error"], "error_type": "image_input"}
+            image_input = uploaded["name"]
 
         workflow = json.loads(wf_path.read_text(encoding="utf-8"))
         seed_val = seed if seed is not None else random.randint(0, 2**32 - 1)

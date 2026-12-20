@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import shutil
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -27,6 +28,19 @@ _ALLOWED_SUBDIRS = {
 }
 
 _HF_BASE = "https://huggingface.co"
+
+
+def _download_root() -> Path | None:
+    """Pick where a download lands when COMFYOPS_MODELS_DIR lists several roots (';').
+
+    The existing root with the most free disk space wins, so a nearly full
+    primary drive does not take a multi-GB file it cannot hold.
+    """
+    roots = [Path(p.strip()) for p in str(_cfg.MODELS_DIR or "").split(";") if p.strip()]
+    roots = [r for r in roots if r.exists()]
+    if not roots:
+        return None
+    return max(roots, key=lambda r: shutil.disk_usage(r).free)
 
 
 async def _download_file(url: str, dest: Path, sha256: str | None = None, headers: dict | None = None) -> dict:
@@ -120,7 +134,14 @@ def register_tools(mcp: FastMCP):
                     "error_type": "validation",
                     "allowed_targets": sorted(_ALLOWED_SUBDIRS),
                 }
-            dest = Path(_cfg.MODELS_DIR) / subdir / (dest_name or filename)
+            root = _download_root()
+            if root is None:
+                return {
+                    "success": False,
+                    "error": f"No existing models folder in COMFYOPS_MODELS_DIR ({_cfg.MODELS_DIR}).",
+                    "error_type": "config",
+                }
+            dest = root / subdir / (dest_name or filename)
             url = f"{_HF_BASE}/{hf_repo}/resolve/main/{filename}"
             headers = {}
             if _cfg.HF_TOKEN:

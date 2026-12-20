@@ -44,6 +44,10 @@ def register_tools():
     register_prefab_cards(mcp)
 
 
+async def _tool_names() -> list[str]:
+    return [t.name for t in await mcp.list_tools()]
+
+
 def main():
     import sys
 
@@ -70,7 +74,6 @@ def _run_http(port: int):
     from starlette.routing import Mount, Route
 
     host = os.environ.get("MCP_HOST", "127.0.0.1")
-    tool_count = len(mcp._tool_manager.tools) if hasattr(mcp, "_tool_manager") else 0
 
     async def health(request: Request) -> JSONResponse:
         # Cached, never blocks: a dead ComfyUI takes ~2 s to refuse the
@@ -82,16 +85,14 @@ def _run_http(port: int):
                 "server": "comfyops-mcp",
                 "version": "0.1.0",
                 "uptime_seconds": int(_time.time() - _START_TIME),
-                "tool_count": tool_count,
+                "tool_count": len(await _tool_names()),
                 "providers": {"comfyui": comfy},
             }
         )
 
     async def diagnostics(request: Request) -> JSONResponse:
         await _get_comfyui_health_cached()
-        tool_names = []
-        if hasattr(mcp, "_tool_manager"):
-            tool_names = [{"name": name} for name in mcp._tool_manager.tools]
+        tool_names = [{"name": name} for name in await _tool_names()]
         return JSONResponse(
             {
                 "status": "ok",
