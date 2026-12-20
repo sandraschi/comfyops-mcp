@@ -1,6 +1,7 @@
 """PyInstaller entry point — dual transport for comfyops-mcp."""
 import os
 import sys
+
 sys.path.insert(0, "src")
 
 from comfyops_mcp.server import main
