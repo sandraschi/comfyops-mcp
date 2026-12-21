@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0 (2026-12-21) - Onboarding, official templates, picture/video/3D, projects
+
+- **comfy_server** (new tool): find, start, stop and restart ComfyUI, read its log, install it
+  and update it
+- **Dashboard**: ComfyUI panel with the button that fits the state - "Download and install
+  ComfyUI", "Start ComfyUI", "Restart ComfyUI" and "Open ComfyUI"; install output is shown live.
+  New REST: GET /api/comfyui/status, POST /api/comfyui/start, /stop, /restart, /install
+- **Official templates as the workflow depot**: comfy_workflows lists and runs the templates
+  that ship with ComfyUI (COMFYOPS_TEMPLATES_DIR), with a real canvas-to-API converter
+  (subgraphs, bypassed nodes, widget values) and download_template for missing models
+- **comfy_generate without a workflow name**: picture, video (`seconds`) and 3D model
+  (`model_3d`, TRELLIS.2 based) pick a template whose models are present. Verified live on
+  ComfyUI 0.46.0: image, 2 s video, GLB mesh
+- **comfy_jobs** (new tool): async generation - submit, progress, cancel, output paths
+- **comfy_projects** (new tool): create, list, get, update, delete projects; file generations
+  under a project (`project` on comfy_generate) and get their files back
+- **Fixes**: image input upload, model download with several roots in COMFYOPS_MODELS_DIR,
+  health tool count, models scan across every root, /health no longer blocks on a dead ComfyUI
+- **Install**: one-command ComfyUI installer (scripts\install-comfyui.ps1) and onboarding docs
+- **Versions**: pyproject, server, dashboard and manifests now carry the changelog's version
+  (they had stayed at 0.1.0 through 0.1.1 and 0.2.0)
+- 242 tests
+
 ## 0.2.0 (2026-11-03) - Drive cartoon spec
 
 - **comfy_comic**: generate_panel (style presets vintage_pulp/modern_graphic_novel/ligne_claire,

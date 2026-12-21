@@ -1,4 +1,5 @@
 """PyInstaller entry point — dual transport for comfyops-mcp."""
+
 import os
 import sys
 
