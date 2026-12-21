@@ -26,3 +26,13 @@ logs/
 # editor and agent backup files
 *.bak-*
 *.bak_*
+
+# Packaging: staged copies and build output (regenerated every build)
+mcpb/workflows/
+mcpb/scripts/
+mcpb/assets/prompts/
+mcpb/.mcpbignore
+build/
+cua-reports/
+# Audit reports (drift-scan / wrappee-drift convention)
+reports/

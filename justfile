@@ -59,3 +59,20 @@ bootstrap:
     uv sync --group dev
     uv run pre-commit install
     Write-Host "Pre-commit hooks installed." -ForegroundColor Green
+# --- Packaging (release builds; see docs/DEVELOPMENT.md) ---
+
+# Claude Desktop bundle -> dist\comfyops-mcp-<version>.mcpb
+mcpb-pack:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/mcpb-pack.ps1
+
+# Windows installer -> dist\comfyops-mcp-<version>-setup.exe
+build-native:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/build.ps1
+
+# Install, walk and uninstall the built installer (needs an interactive desktop)
+cua-nsis-test:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/just/cua-nsis-test.ps1
+
+# Fleet release gate against dist\ (before publishing)
+release-gate:
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../mcp-central-docs/scripts/check-release-gate.ps1 -Repo . -Local

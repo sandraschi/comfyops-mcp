@@ -1,0 +1,16 @@
+{
+    "product_name": "ComfyOps",
+    "install_dir": "%LOCALAPPDATA%\\ComfyOps",
+    "operator_exe": "comfyops-mcp-native.exe",
+    "backend_process_names": ["comfyops-mcp-native", "comfyops-mcp-backend"],
+    "backend_port": 11272,
+    "health_path": "/api/health",
+    "diagnostics_path": "/api/v1/diagnostics",
+    "feature_smoke_path": "/api/comfyui/status",
+    "request_log_path": "/api/v1/request-log",
+    "window_title_re": "ComfyOps",
+    "nsis_glob": "dist/comfyops-mcp-*-setup.exe",
+    "bridge_ok_text": "Connected",
+    "uninstall_registry_filter": "*ComfyOps*",
+    "nav_must_include": ["Dashboard", "Generate", "Gallery", "Workflows", "Models", "Settings", "Help"]
+}
