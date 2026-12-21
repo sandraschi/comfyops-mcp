@@ -32,7 +32,6 @@ mcpb/src/
 src-tauri/
 web_sota/
 webapp/
-scripts/
 data/
 *.db
 *.sqlite3

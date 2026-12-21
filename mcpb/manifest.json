@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.2",
+  "name": "comfyops-mcp",
+  "version": "0.3.0",
+  "description": "Local image, video and 3D generation through ComfyUI",
+  "author": { "name": "sandraschi" },
+  "icon": "assets/icon.png",
+  "server": {
+    "type": "python",
+    "entry_point": "src/comfyops_mcp/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "python", "-m", "comfyops_mcp"],
+      "env": {
+        "PYTHONPATH": "${__dirname}/src",
+        "PYTHONUNBUFFERED": "1",
+        "MCP_TRANSPORT": "stdio",
+        "COMFYOPS_INSTALLED": "1"
+      }
+    }
+  },
+  "tools": [
+    { "name": "comfy_generate", "description": "Make a picture, video or 3D model, or upscale, inpaint and edit an image" },
+    { "name": "comfy_workflows", "description": "List, search, validate and register workflows; use ComfyUI's official templates" },
+    { "name": "comfy_models", "description": "List installed models, download models, check VRAM and health" },
+    { "name": "comfy_nodes", "description": "Find and install the custom nodes a workflow needs" },
+    { "name": "comfy_library", "description": "Recent generations, search and record" },
+    { "name": "comfy_jobs", "description": "Status, wait, cancel and list for generations started in the background" },
+    { "name": "comfy_server", "description": "Find, start, stop, restart, install and update ComfyUI; read its log" },
+    { "name": "comfy_projects", "description": "Group generations into projects and get their files back" },
+    { "name": "comfy_comic", "description": "Generate comic panels and assemble them into a strip" },
+    { "name": "comfy_agentic_assist", "description": "Plan a generation for a goal stated in plain words" },
+    { "name": "show_comfyops_status_card", "description": "Status card for ComfyUI and the server" },
+    { "name": "show_generation_card", "description": "Card showing one generation" }
+  ]
+}
