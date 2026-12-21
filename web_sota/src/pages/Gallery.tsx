@@ -159,7 +159,7 @@ export default function Gallery() {
       setItems((prev) => prev.filter((i) => !gone.has(i.prompt_id)));
       setSelected((prev) => {
         const next = new Set(prev);
-        ids.forEach((id) => next.delete(id));
+        for (const id of ids) next.delete(id);
         return next;
       });
       setTotal((t) => Math.max(0, t - ids.length));

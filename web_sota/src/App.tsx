@@ -10,6 +10,8 @@ import Discover from "@/pages/Discover";
 import Help from "@/pages/Help";
 import Settings from "@/pages/Settings";
 import { checkHealth } from "@/lib/api";
+import { useZoom } from "@/lib/use-zoom";
+import { useExternalLinks } from "@/lib/external-links";
 
 function PageContent({ page, onNavigate }: { page: Page; onNavigate: (p: string) => void }) {
   switch (page) {
@@ -51,11 +53,16 @@ export default function App() {
     }
   }, []);
 
+  useZoom();
+  useExternalLinks();
+
+  // The desktop app starts its backend while this page loads, so ask often
+  // until it answers, then settle to a slow check.
   useEffect(() => {
     refresh();
-    const interval = setInterval(refresh, 15000);
+    const interval = setInterval(refresh, backendOk ? 15000 : 2000);
     return () => clearInterval(interval);
-  }, [refresh]);
+  }, [refresh, backendOk]);
 
   return (
     <div className="flex h-screen bg-zinc-950 text-zinc-100">
@@ -65,7 +72,8 @@ export default function App() {
         <Topbar title={page} backendOk={backendOk} />
 
         <main className="flex-1 overflow-y-auto">
-          <PageContent page={page} onNavigate={handleNavigate} />
+          {/* Remount when the backend comes up, so a page that loaded too early loads again. */}
+          <PageContent key={backendOk ? "up" : "down"} page={page} onNavigate={handleNavigate} />
         </main>
       </div>
     </div>

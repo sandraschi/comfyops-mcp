@@ -12,6 +12,17 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    // The desktop app's WebView needs a code-split bundle (fleet Tauri pitfall 14).
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          icons: ["lucide-react"],
+        },
+      },
+    },
+  },
   server: {
     port: 11088,
     host: "0.0.0.0",

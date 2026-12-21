@@ -77,9 +77,16 @@ export default function Sidebar({ activePage, onNavigate, backendOk }: SidebarPr
           const Icon = item.icon;
           const isActive = activePage === item.id;
           return (
-            <button
+            // A real link, not a button: the installer smoke test finds pages by
+            // their links and follows them through the accessibility tree.
+            <a
               key={item.id}
-              onClick={() => onNavigate(item.id)}
+              href={`#${item.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate(item.id);
+              }}
+              aria-current={isActive ? "page" : undefined}
               data-testid={`nav-${item.id}`}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isActive
@@ -90,7 +97,7 @@ export default function Sidebar({ activePage, onNavigate, backendOk }: SidebarPr
             >
               <Icon size={18} className="shrink-0" />
               {!collapsed && <span>{item.label}</span>}
-            </button>
+            </a>
           );
         })}
       </nav>
