@@ -1,0 +1,13 @@
+{
+    "$schema": "https://schema.tauri.app/config/2/capability",
+    "identifier": "default",
+    "description": "Default capability set for ComfyOps",
+    "windows": ["main"],
+    "permissions": [
+        "core:default",
+        "core:webview:allow-set-webview-zoom",
+        "shell:allow-open",
+        "fs:default",
+        "process:default"
+    ]
+}

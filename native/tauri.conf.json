@@ -1,0 +1,42 @@
+{
+    "$schema": "https://schema.tauri.app/config/2",
+    "productName": "ComfyOps",
+    "mainBinaryName": "comfyops-mcp-native",
+    "version": "0.3.0",
+    "identifier": "ai.fleet.comfyops-mcp",
+    "build": {
+        "frontendDist": "../web_sota/dist"
+    },
+    "app": {
+        "windows": [
+            {
+                "label": "main",
+                "title": "ComfyOps",
+                "width": 1280,
+                "height": 860,
+                "minWidth": 900,
+                "minHeight": 600,
+                "resizable": true
+            }
+        ],
+        "security": {
+            "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:11272 ipc: http://ipc.localhost; img-src 'self' data: blob: http://127.0.0.1:11272; media-src 'self' blob: http://127.0.0.1:11272; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'"
+        }
+    },
+    "bundle": {
+        "active": true,
+        "targets": ["nsis"],
+        "icon": ["icons/icon.png", "icons/icon.ico"],
+        "resources": ["resources/comfyops-mcp-backend.exe", "resources/.env.example"],
+        "windows": {
+            "webviewInstallMode": {
+                "type": "skip"
+            },
+            "nsis": {
+                "installMode": "currentUser",
+                "installerHooks": "./windows/hooks.nsh"
+            }
+        }
+    },
+    "plugins": {}
+}
