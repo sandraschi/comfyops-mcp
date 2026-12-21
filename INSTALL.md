@@ -2,6 +2,24 @@
 
 Two halves: **this MCP server** (Python, ~1 min) and **ComfyUI** (the engine it drives, ~10 min + models). The server runs fine without ComfyUI; generation does not start until ComfyUI is up.
 
+## Windows installer (no tools needed)
+
+Download `comfyops-mcp-<version>-setup.exe` from the
+[Releases page](https://github.com/sandraschi/comfyops-mcp/releases/latest) and run it.
+It installs **ComfyOps** for the current user (no administrator rights) with the dashboard
+and its server inside. The installer is unsigned: on the SmartScreen warning click
+**More info**, then **Run anyway**.
+
+- Install and start ComfyUI from the **ComfyUI** panel on the Dashboard. Installing it
+  needs `git` and `uv` (`winget install Git.Git`, `winget install astral-sh.uv`).
+- Settings: optional `%LOCALAPPDATA%\ai.fleet.comfyops-mcp\.env` (same variables as below;
+  `.env.example` is in the install folder). The library is in the `data` folder next to it.
+- The server inside the app listens on `127.0.0.1:11272`.
+- For Claude Desktop without the dashboard, install `comfyops-mcp-<version>.mcpb` from the
+  same release.
+
+The rest of this page is for running from a clone of the repository.
+
 ## Prerequisites
 
 | Requirement | Why | Install |

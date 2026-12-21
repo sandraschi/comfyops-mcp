@@ -21,7 +21,18 @@
 - **Install**: one-command ComfyUI installer (scripts\install-comfyui.ps1) and onboarding docs
 - **Versions**: pyproject, server, dashboard and manifests now carry the changelog's version
   (they had stayed at 0.1.0 through 0.1.1 and 0.2.0)
-- 242 tests
+- **Windows installer** (new): `comfyops-mcp-0.3.0-setup.exe` installs the dashboard and its
+  server as the desktop app ComfyOps (Tauri, current user, no admin rights). Its server uses
+  port 11272, so it runs next to a source checkout on 11087. Ctrl + mouse wheel zooms
+- **Claude Desktop bundle** (new): `comfyops-mcp-0.3.0.mcpb` with the workflows, the ComfyUI
+  installer script and a prompt set (142 examples covering every tool operation)
+- **Installed copies** keep settings and the library in `%LOCALAPPDATA%\ai.fleet.comfyops-mcp`
+  and look for ComfyUI in the usual places; a source checkout behaves as before
+- **Dashboard**: sidebar entries are real links; `target="_blank"` links open in the default
+  browser inside the desktop app; the page reconnects within 2 s when the server comes up
+- New REST: GET /api/v1/request-log (request counter used by the installer smoke test)
+- `python -m comfyops_mcp` honours `MCP_TRANSPORT=stdio` and `--stdio` over a `PORT` variable
+- 243 tests; Biome added to the commit hooks for the dashboard
 
 ## 0.2.0 (2026-11-03) - Drive cartoon spec
 

@@ -52,3 +52,32 @@ A new tool module in `tools/` needs:
 2. Import in `server.py` `register_tools()`
 3. Tests in `tests/`
 4. Entry in `docs/TOOLS.md`
+
+## Running from source
+
+The clone, `uv sync`, `scripts\install-comfyui.ps1` and `start.ps1` steps are in
+[INSTALL.md](../INSTALL.md). `start.ps1` runs the backend on 11087 and the Vite
+dashboard on 11088.
+
+## Packaging a release
+
+Two artifacts, both written to `dist\`:
+
+| Recipe | Output | What it does |
+|---|---|---|
+| `just build-native` | `comfyops-mcp-<version>-setup.exe` | dashboard build, PyInstaller backend, a smoke run of the frozen backend, Tauri NSIS installer (`native/build.ps1`) |
+| `just mcpb-pack` | `comfyops-mcp-<version>.mcpb` | Claude Desktop bundle from `mcpb/` through the fleet pack script |
+| `just cua-nsis-test` | `cua-reports\cua-result.json` | installs the setup.exe, opens the app, walks every page, checks the backend saw the requests, uninstalls |
+| `just release-gate` | pass or fail | the fleet release gate against `dist\` |
+
+Notes:
+
+- The installed app's backend listens on **11272** (dev uses 11087), so both can run at once.
+  The dashboard build for the installer has that address baked in.
+- Installed copies (the app and the `.mcpb` bundle) keep settings and the library in
+  `%LOCALAPPDATA%\ai.fleet.comfyops-mcp`; a source checkout keeps them in the repo.
+- `just cua-nsis-test` drives the real desktop for a few minutes. It needs Tesseract
+  (`C:\Program Files\Tesseract-OCR`) and an interactive session, and it uninstalls the app at the end.
+- Tag the commit the artifacts were built from, with a clean tree. The smoke test result
+  records the installer's sha256, and the gate compares it with the file being shipped.
+- Build history, with every failure and its fix, is in [BUILD_LOG.md](../BUILD_LOG.md).

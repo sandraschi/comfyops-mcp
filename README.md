@@ -2,7 +2,7 @@
 
 Wraps ComfyUI so you can generate images, video, and upscales from a prompt — without ever touching the node editor. Pick a curated workflow, type what you want, get a PNG or MP4.
 
-**FastMCP 3.4+** | 6 portmanteau tools | 29 curated workflows | ComfyUI :11086 | Backend :11087 | Dashboard :11088
+**FastMCP 3.4+** | 10 tools | 33 curated workflows | ComfyUI :11086 | Backend :11087 | Dashboard :11088
 
 <p align="center">
   <img src="https://img.shields.io/badge/FastMCP-3.4+-7c5cfc?style=flat-square" alt="FastMCP">
@@ -50,19 +50,33 @@ Wraps ComfyUI so you can generate images, video, and upscales from a prompt — 
 "Make 10 variations of this character concept"
 ```
 
-## Quick Install
+## Install
 
-```powershell
-git clone https://github.com/sandraschi/comfyops-mcp
-cd comfyops-mcp
-uv sync
-.\scripts\install-comfyui.ps1    # clone ComfyUI + venv + CUDA torch + verify
-.\start.ps1                       # backend :11087 + dashboard :11088
-```
+**Windows app (recommended).** Download `comfyops-mcp-0.3.0-setup.exe` from the
+[Releases page](https://github.com/sandraschi/comfyops-mcp/releases/latest) and run it.
+It installs for the current user, needs no administrator rights, and puts **ComfyOps**
+in the Start menu. Nothing else has to be installed first: the dashboard and its
+server are inside the app.
 
-ComfyUI is launched by the first generation, not by `start.ps1`. Models are not downloaded by the installer - see the onboarding guide.
+The installer is not code-signed, so Windows SmartScreen shows "Windows protected your
+PC" on first run. Click **More info**, then **Run anyway**.
 
-See [docs/ONBOARDING.md](docs/ONBOARDING.md) for the full first-run (hardware, model set, sanity checks), and [INSTALL.md](INSTALL.md) for manual steps and Claude Desktop config.
+Open ComfyOps and use the **ComfyUI** panel on the Dashboard: **Install ComfyUI**
+downloads and sets up the engine (needs `git` and `uv` on the PC; about 5 GB), **Start ComfyUI** runs it.
+An existing ComfyUI in `D:\ComfyUI`, `C:\ComfyUI` or your user folder is found on its own.
+Models are not downloaded by the installer - see the onboarding guide.
+
+**Claude Desktop only.** Download `comfyops-mcp-0.3.0.mcpb` from the same Releases page
+and drag it onto Claude Desktop (Settings, Extensions). This adds the tools without
+the dashboard. It needs `uv`; `install.ps1` from the release installs `uv` and the
+bundle in one step.
+
+**From source.** Cloning the repository and running the server and dashboard from it
+is described in [INSTALL.md](INSTALL.md) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+ComfyUI is launched by the first generation or the Start button, not at app start.
+
+See [docs/ONBOARDING.md](docs/ONBOARDING.md) for the full first-run (hardware, model set, sanity checks), and [INSTALL.md](INSTALL.md) for running from source, manual steps and Claude Desktop config.
 
 **Models from Civitai:** use [civitai-mcp](../civitai-mcp) to search/download into the ComfyUI models tree; this repo generates.
 
@@ -87,7 +101,7 @@ See [docs/ONBOARDING.md](docs/ONBOARDING.md) for the full first-run (hardware, m
 
 ## Workflow Depot
 
-comfyops ships with 27 curated workflows (t2i, i2v, t2v, inpaint, edit, upscale, restore).
+comfyops ships with 33 curated workflows (t2i, i2v, t2v, inpaint, edit, upscale, restore).
 Use `comfy_workflows/register` to add your own exports from the ComfyUI node editor.
 `comfy_workflows/list` marks each one `runnable` or lists the model files it is missing.
 
@@ -117,6 +131,7 @@ All three were run this way on 2026-12-20; `docs/TOOLS.md` lists the templates a
 | `comfy_comic` | generate_panel, assemble_strip (two-pass hybrid, WS-first) |
 | `comfy_workflows` | list, get, validate, register, search, discover, templates, template_get |
 | `comfy_models` | list_installed, download, download_template, check_vram, health |
+| `comfy_nodes` | status, mappings, resolve, install, install_git, ensure (custom nodes a workflow needs) |
 | `comfy_jobs` | status (with live progress), wait, cancel, list |
 | `comfy_server` | status (find ComfyUI, version, update check), start, stop, restart, logs, install, update |
 | `comfy_projects` | create, list, get, update, delete; add and remove generations. Output files of each generation with paths |
