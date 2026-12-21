@@ -64,7 +64,9 @@ def main():
     register_tools()
     # Fleet launcher (module-serve) passes --serve; --http is an alias.
     # Explicit flags win, env (MCP_PORT/PORT) still works, otherwise stdio.
-    if "--serve" in argv or "--http" in argv or port:
+    # An explicit stdio request (Claude Desktop bundle) beats a stray PORT in the environment.
+    stdio = "--stdio" in argv or os.environ.get("MCP_TRANSPORT", "").lower() == "stdio"
+    if not stdio and ("--serve" in argv or "--http" in argv or port):
         _run_http(port or 11087)
     else:
         mcp.run()
@@ -119,6 +121,7 @@ def _run_http(port: int):
         routes=[
             Route("/api/health", endpoint=health),
             Route("/api/v1/diagnostics", endpoint=diagnostics),
+            Route("/api/v1/request-log", endpoint=_rest_srv.api_request_log),
             Route("/api/comfyui/health", endpoint=_rest.api_comfyui_health),
             Route("/api/comfyui/ensure", endpoint=_rest.api_comfyui_ensure, methods=["POST"]),
             Route("/api/comfyui/status", endpoint=_rest_srv.api_comfyui_status),
@@ -147,6 +150,7 @@ def _run_http(port: int):
             Mount("/", app=mcp.http_app()),
         ],
         middleware=[
+            Middleware(_rest_srv.RequestLogMiddleware),
             Middleware(
                 CORSMiddleware,
                 allow_origins=[

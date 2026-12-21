@@ -25,7 +25,7 @@ from comfyops_mcp import official_templates as _tpl
 logger = logging.getLogger(__name__)
 
 REPO_URL = "https://github.com/comfyanonymous/ComfyUI.git"
-INSTALL_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "install-comfyui.ps1"
+INSTALL_SCRIPT = _cfg.BUNDLE_DIR / "scripts" / "install-comfyui.ps1"
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 _task: dict | None = None

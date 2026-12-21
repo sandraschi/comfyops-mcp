@@ -86,3 +86,28 @@ def test_a_body_that_is_not_an_object_is_ignored():
         _client().post("/api/comfyui/stop", content="[1]", headers={"content-type": "application/json"})
         _client().post("/api/comfyui/stop", content="{broken", headers={"content-type": "application/json"})
         assert stop.await_args_list == [((False,),), ((False,),)]
+
+
+def test_request_log_counts_api_calls_but_not_itself():
+    from starlette.middleware import Middleware
+
+    async def ping(request):
+        return rest.JSONResponse({"ok": True})
+
+    client = TestClient(
+        Starlette(
+            routes=[
+                Route("/api/ping", endpoint=ping),
+                Route("/health", endpoint=ping),
+                Route("/api/v1/request-log", endpoint=rest.api_request_log),
+            ],
+            middleware=[Middleware(rest.RequestLogMiddleware)],
+        )
+    )
+    before = client.get("/api/v1/request-log").json()["count"]
+    client.get("/api/ping")
+    client.get("/api/ping")
+    client.get("/health")
+    after = client.get("/api/v1/request-log").json()
+    assert after["count"] == before + 2
+    assert after["requests"][-1]["path"] == "/api/ping"
