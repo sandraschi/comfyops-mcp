@@ -52,9 +52,20 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [dependency-groups]
+build = [
+    "altgraph>=0.17.5",
+    "pefile>=2024.8.26",
+    "pyinstaller>=6.22.3",
+]
 dev = [
     "httpx>=0.28.1",
+    "pytesseract>=0.3.13",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
+    "pywinauto>=0.6.9",
     "ruff>=0.16.0,<0.17",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Vendored unchanged from mcp-central-docs/templates/tauri-native/scripts/cua-smoke.py
+"scripts/cua-smoke.py" = ["RUF100"]
