@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Play, RotateCw, Loader2 } from "lucide-react";
+import { Download, ExternalLink, Play, RotateCw, Loader2 } from "lucide-react";
 import {
   getComfyStatus,
   installComfy,
@@ -156,6 +156,18 @@ export default function ComfyPanel({ onChanged, onNavigate }: ComfyPanelProps) {
               {busy === "start" ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
               {busy === "start" ? "Starting..." : "Start ComfyUI"}
             </button>
+          )}
+          {state === "running" && status.url && (
+            <a
+              data-testid="comfy-open"
+              href={status.url}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary flex items-center gap-2"
+            >
+              <ExternalLink size={16} />
+              Open ComfyUI
+            </a>
           )}
           {state === "running" && (
             <button
