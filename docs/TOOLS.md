@@ -1,5 +1,22 @@
 # Tool Reference
 
+Twelve tools: ten that take an `operation` (or, for `comfy_agentic_assist`, a goal) and two
+status cards.
+
+| Tool | Purpose |
+|------|---------|
+| `comfy_generate` | Make an image, video, 3D model, upscale, inpaint or edit |
+| `comfy_workflows` | Local workflow depot and the official ComfyUI templates |
+| `comfy_models` | Installed models, downloads, VRAM, health |
+| `comfy_nodes` | Find and install missing custom nodes |
+| `comfy_jobs` | Follow, wait for, cancel and list jobs |
+| `comfy_server` | Find, start, stop, install and update ComfyUI |
+| `comfy_comic` | Comic panels and strips |
+| `comfy_library` | Generation history |
+| `comfy_projects` | Group generations into projects |
+| `comfy_agentic_assist` | Plan a multi-step generation |
+| `show_comfyops_status_card`, `show_generation_card` | Cards for hosts that render them |
+
 ## comfy_generate
 
 Generate images, video, upscales, and inpaints via curated ComfyUI workflows.
@@ -16,6 +33,7 @@ Generate images, video, upscales, and inpaints via curated ComfyUI workflows.
 | `size` | str | No | Image size as WxH (e.g. 1024x1024) |
 | `negative_prompt` | str | No | Things to avoid |
 | `image_input` | str | No | Input image for i2v/inpaint/edit/upscale: local file path or base64. It is uploaded to ComfyUI's input folder |
+| `auto_install_nodes` | bool | No | Install custom nodes the workflow needs through ComfyUI-Manager. Omit to follow `COMFYOPS_AUTO_INSTALL_NODES` (on by default) |
 | `wait` | bool | No | Default true. False returns the job id right after queueing; follow it with `comfy_jobs`. Use for video and 3D |
 | `project` | str | No | File the result under this project (name or id). An unknown project is refused before anything is queued |
 
@@ -117,12 +135,54 @@ Manage local models, download from Hugging Face (hash-verified), and check GPU s
 |-----------|------|----------|-------------|
 | `operation` | Literal | Yes | Operation |
 | `model_vram_gb` | float | For check_vram | Estimated VRAM requirement |
+| `hf_repo` | str | For download | Hugging Face repo id, e.g. `black-forest-labs/FLUX.1-schnell` |
+| `filename` | str | For download | File name within the repo |
+| `target` | str | For download | ComfyUI models subfolder: checkpoints, diffusion_models, loras, text_encoders, vae, upscale_models, clip, clip_vision, controlnet or embeddings |
+| `dest_name` | str | No | download: file name to save as (default: `filename`) |
+| `sha256` | str | No | download: expected hash. Without it the file is reported as unverified |
 | `template` | str | For download_template | Official template id |
+
+**`download`** fetches one file from Hugging Face into the `target` subfolder. Any other
+`target` is refused with the list of allowed ones. `COMFYOPS_HF_TOKEN` (or `HF_TOKEN`) is sent
+for gated repos.
 
 **`download_template`** downloads every model file the template needs and does not have yet,
 into the matching ComfyUI folders. Hugging Face URLs only. It can be many GB and returns when
 all files are done. With several roots in `COMFYOPS_MODELS_DIR`, files go to the existing root
 with the most free space.
+
+## comfy_nodes
+
+Find and install the custom nodes a workflow needs, through ComfyUI-Manager.
+
+**Operations:** status, mappings, resolve, install, install_git, ensure
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `operation` | Literal | Yes | Operation |
+| `workflow_id` | str | For ensure/resolve (or `workflow_json`) | Id of a local workflow |
+| `workflow_json` | str | For ensure/resolve (or `workflow_id`) | Raw workflow JSON |
+| `missing_types` | str | No | resolve: comma-separated node class names, e.g. `ImpactInt,VHS_LoadVideo` |
+| `packages` | str | For install | Comma-separated ComfyUI-Manager package names |
+| `git_url` | str | For install_git | Git repository URL of a custom node |
+| `auto_install` | bool | No | ensure: override `COMFYOPS_AUTO_INSTALL_NODES` |
+
+- **`status`** reports whether ComfyUI-Manager is present and whether auto-install and
+  bootstrap are switched on.
+- **`mappings`** loads Manager's catalog (ComfyUI must be running) and returns how many node
+  class to package mappings it has, with a sample of 40.
+- **`resolve`** names the packages that provide the given node classes, or the ones a workflow
+  uses. It installs nothing.
+- **`install`** installs the named packages, then restarts ComfyUI.
+- **`install_git`** installs a custom node from a git URL, then restarts ComfyUI.
+- **`ensure`** checks a workflow against the running ComfyUI, installs what is missing (unless
+  auto-install is off), restarts ComfyUI and checks again.
+
+`install`, `install_git` and `ensure` restart ComfyUI: jobs on its queue are lost. If
+ComfyUI-Manager is missing it is cloned first, unless `COMFYOPS_MANAGER_BOOTSTRAP=0`. An
+install gives up after `COMFYOPS_MANAGER_INSTALL_TIMEOUT` seconds (default 600).
+
+**Returns:** `{success, packages, mapped, message}`; `install` and `install_git` also `restart`.
 
 ## comfy_jobs
 
@@ -217,7 +277,7 @@ Panel-by-panel cartoon generation + strip assembly (Drive 2026-11-03 two-pass hy
 **Returns assemble_strip:** `{success, strip_path, dimensions}`
 
 Execution is WS-first (`/ws` streaming via `comfy_ws.py`) with `/history` poll fallback.
-Artifacts persist to disk (`data/artifacts/comics/`) — zero base64 in JSON-RPC.
+Artifacts persist to disk (`data/artifacts/comics/`) - zero base64 in JSON-RPC.
 
 **Templates:** `flux_dev_panel` (scene + short text), `flux_clean_balloon`
 (empty balloon space, dialogue composited deterministically in pass 2).
@@ -234,6 +294,14 @@ Browse and record generations.
 | `limit` | int | No | Max results (default 20) |
 | `query` | str | For search | Search text across prompts |
 | `prompt_id` | str | For record | Prompt ID to record |
+| `workflow_id` | str | No | record: workflow that made it |
+| `prompt_text` | str | No | record: the prompt |
+| `seed_val` | int | No | record: the seed |
+| `model` | str | No | record: model name |
+| `outputs` | str | No | record: output files, as a JSON string |
+
+`comfy_generate` records its own results; `record` is for generations made some other way.
+`search` matches the query anywhere in the prompt.
 
 ## comfy_projects
 
@@ -284,5 +352,5 @@ Requires a host with MCP sampling. Falls back to structured manual sequence when
 | Card | Description |
 |------|-------------|
 | `show_comfyops_status_card` | Live ComfyUI health, VRAM, workflow count, model count |
-| `show_generation_card` | Single generation result with prompt, seed, outputs |
+| `show_generation_card` | Single generation result. Takes `prompt`, `seed`, `workflow_id` (all required) and `outputs` (optional list) |
 

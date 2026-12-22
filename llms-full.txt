@@ -4,58 +4,149 @@
 
 comfyops-mcp wraps ComfyUI as a managed sidecar and exposes its generation
 capabilities as FastMCP portmanteau tools. No need to touch ComfyUI's node
-editor - pick a curated workflow, give a prompt, get a PNG/MP4.
+editor - pick a curated workflow or an official ComfyUI template (or let the
+server pick one), give a prompt, get a PNG/MP4/GLB.
+
+It also finds, installs, starts, stops and updates ComfyUI itself, downloads
+the model files a template needs, and installs missing custom nodes.
 
 ## Architecture
 
 ```
 comfyops-mcp (FastMCP 3.4+, HTTP :11087 + stdio)
-  |-- comfy_generate     - submit workflow JSON, VRAM guard, poll result
-  |-- comfy_workflows    - curated workflow depot (27 JSONs)
+  |-- comfy_generate     - image, video, 3D, upscale, inpaint, edit; VRAM guard
+  |-- comfy_workflows    - curated workflow depot (33 JSONs) + official templates
   |-- comfy_models       - list installed models, HF downloads, VRAM, health
+  |-- comfy_nodes        - missing custom nodes via ComfyUI-Manager
+  |-- comfy_jobs         - status, wait, cancel, list for queued jobs
+  |-- comfy_server       - find, start, stop, restart, install, update ComfyUI
+  |-- comfy_comic        - comic panels and strip assembly
   |-- comfy_library      - SQLite generation history (gallery data)
+  |-- comfy_projects     - group generations into named projects
   |-- comfy_agentic_assist - SEP-1577 sampling workflow
-  |-- Starlette REST     - /api/health, /api/models, /api/gallery*, /api/generate,
-  |                        /api/workflows, /api/prompt*, /api/nodes*
+  |-- show_comfyops_status_card, show_generation_card - prefab cards
+  |-- Starlette REST     - /api/health, /api/v1/diagnostics, /api/v1/request-log,
+  |                        /api/comfyui/*, /api/models, /api/vram, /api/gallery*,
+  |                        /api/generate, /api/workflows*, /api/output/*,
+  |                        /api/prompt*, /api/nodes*
   '-- ComfyUI sidecar    - managed child process on :11086 (own venv python)
 ```
 
+MCP over HTTP is served at `/mcp` on the backend port. stdio is used with
+`--stdio` or `MCP_TRANSPORT=stdio`, and wins over a set `PORT`.
+
+Three ways to run it:
+- From source: `start.ps1`, backend :11087, dashboard (Vite) :11088.
+- Windows installer (`comfyops-mcp-<version>-setup.exe`): a desktop app that
+  runs the backend on :11272 and shows the dashboard in its own window.
+  Settings and data live in `%LOCALAPPDATA%\ai.fleet.comfyops-mcp`.
+- Claude Desktop bundle (`comfyops-mcp-<version>.mcpb`): stdio, needs uv.
+
 ## Tools
 
+Full parameter tables: docs/TOOLS.md.
+
 ### comfy_generate
-Portmanteau with operations: image, video, upscale, inpaint, edit.
-Parameters: workflow_id, prompt, seed (optional), size (optional),
-negative_prompt (optional), image_input (base64, for i2v/inpaint).
-Returns: prompt_id, outputs (filenames), seed, message.
+Portmanteau with operations: image, video, model_3d, upscale, inpaint, edit.
+Parameters: workflow_id (optional: a local workflow id or an official template
+id; omit to let the server pick an installed official template that fits),
+prompt, seconds (video length), seed (optional), size (optional),
+negative_prompt (optional), image_input (local file path or base64, for
+i2v/inpaint/edit/upscale/model_3d), auto_install_nodes (optional), project
+(optional: file the result under a project), wait (default true; false returns
+the job id at once, for video and 3D).
+Returns: prompt_id, outputs (filename and full path), seed, message; for an
+official template also `applied` (which inputs the template had a place for).
 Validates the workflow exists BEFORE the VRAM check, and frees VRAM
 (POST /free) after each completed run so the next guard reads honestly.
+A wait past COMFYOPS_TIMEOUT returns error_type `timeout` with the job id; the
+job keeps running. Other refusals before queueing: `missing_models`,
+`comfyui_version`, `no_ready_template`.
 
 ### comfy_workflows
-Portmanteau with operations: list, get, validate, register.
+Portmanteau with operations: list, get, validate, register, search, discover,
+templates, template_get.
 Workflows are curated JSON files in `workflows/*.json` with `_meta` metadata.
 Verified: flux2-klein-t2i (FLUX.2 klein 4B fp8, seed-reproducible), sd15-t2i.
+`templates` searches the official templates that ship with ComfyUI (kind:
+image, video, audio, 3d, llm); `template_get` lists the model files one
+template needs and whether each is installed. `list` marks each local workflow
+runnable and names missing model files. `discover` lists community sources.
 
 ### comfy_models
-Portmanteau with operations: list_installed, download, check_vram, health.
+Portmanteau with operations: list_installed, download, download_template,
+check_vram, health.
 - list_installed scans MODELS_DIR (default D:\ComfyUI\models) recursively.
 - download streams from Hugging Face (`hf_repo`/`filename` into an allowlisted
-  subdir), verifies sha256 when provided, honors `dest_name` for renames, and
-  sends `Authorization: Bearer` when COMFYOPS_HF_TOKEN is set (gated repos).
-  Reports verification state honestly (UNVERIFIED when no sha256 given).
+  `target` subdir), verifies sha256 when provided, honors `dest_name` for
+  renames, and sends `Authorization: Bearer` when COMFYOPS_HF_TOKEN is set
+  (gated repos). Reports verification state honestly (UNVERIFIED when no sha256
+  given).
+- download_template downloads every model file an official template needs and
+  does not have yet (Hugging Face URLs only; can be many GB).
 - check_vram consults ComfyUI /system_stats; health returns version + VRAM.
+
+### comfy_nodes
+Portmanteau with operations: status, mappings, resolve, install, install_git,
+ensure. Maps missing node classes to ComfyUI-Manager packages, installs them
+and restarts ComfyUI (queued jobs are lost). Parameters: workflow_id or
+workflow_json (ensure/resolve), missing_types, packages, git_url, auto_install.
+ComfyUI-Manager is cloned when missing unless COMFYOPS_MANAGER_BOOTSTRAP=0.
+
+### comfy_jobs
+Portmanteau with operations: status, wait, cancel, list. A job id is the
+prompt_id comfy_generate returned. Returns status (pending, in_progress,
+completed, failed, cancelled), progress while running, outputs when ended.
+`wait` returns `timed_out: true` if the job has not ended; it keeps running.
+
+### comfy_server
+Portmanteau with operations: status, start, stop, restart, logs, install,
+update. `status` is the place to start: installed or not, version, running or
+not, other ComfyUI folders found, and `next_step`. `install` and `update` run
+in the background; `status` then carries the task state. `install` needs git,
+uv and PowerShell and downloads no models. `stop` refuses while jobs are queued
+unless force=True.
+
+### comfy_comic
+Portmanteau with operations: generate_panel, assemble_strip. Panels are saved
+under data/artifacts/comics/. Style presets: vintage_pulp,
+modern_graphic_novel, ligne_claire. Layouts: horizontal_strip, grid_2x2.
 
 ### comfy_library
 Portmanteau with operations: recent, search, record.
-Uses SQLite3 at data/library.sqlite3.
+Uses SQLite3 at data/library.sqlite3. comfy_generate records its own results.
+
+### comfy_projects
+Portmanteau with operations: create, list, get, update, delete, add, remove.
+A project is a name, a description and the generations filed under it; it owns
+no files, and deleting it deletes no generation and no file. MCP only: no REST
+routes, not in the dashboard.
 
 ### comfy_agentic_assist
 Takes a natural language goal, uses ctx.sample() to plan generation.
 Requires a host that supports MCP sampling.
 
-## REST Gallery API (webapp)
+### Prefab cards
+show_comfyops_status_card (ComfyUI health, VRAM, workflow and model counts) and
+show_generation_card (prompt, seed, workflow_id, outputs).
+
+## REST API (webapp)
 
 | Endpoint | Purpose |
 |----------|---------|
+| GET /api/health, GET /health | backend health |
+| GET /api/v1/diagnostics | version, uptime, tool names |
+| GET /api/v1/request-log | count and list of recent /api/ requests |
+| GET /api/comfyui/health | is ComfyUI answering |
+| GET /api/comfyui/status | installed, version, running, background task |
+| POST /api/comfyui/ensure, /start, /stop, /restart, /install | ComfyUI lifecycle (the dashboard's buttons) |
+| GET /api/workflows, GET /api/workflows/{workflow_id}, POST /api/workflows/validate | local workflow depot |
+| GET /api/models, GET /api/vram | installed models, GPU memory |
+| POST /api/generate | run a workflow |
+| GET /api/output/{path} | serve an output file |
+| GET /api/prompt/templates, POST /api/prompt/enhance | prompt helpers (enhance uses Ollama) |
+| GET /api/nodes/status, POST /api/nodes/install, POST /api/nodes/ensure | custom nodes |
+| GET /api/gallery/recent | newest generations |
 | GET /api/gallery | filtered/sorted/paginated list - workflow_id, model, q, date_from, date_to, sort (date_desc/date_asc/prompt/seed/workflow/model), limit/offset, has_more |
 | POST /api/gallery/delete | batch delete {prompt_ids: []} - records only, files kept |
 | GET /api/gallery/export?format=csv\|json | export the filtered set (CSV = attachment) |
@@ -72,27 +163,42 @@ Curated estimates: FLUX.1 family 12 GB, SDXL 7 GB, Wan t2v 20 GB, ESRGAN 2 GB.
 
 ## Env Vars (repo-root .env - single source of truth)
 
+When installed (setup.exe or .mcpb) the .env is read from
+`%LOCALAPPDATA%\ai.fleet.comfyops-mcp` instead, and the defaults marked
+"installed" apply.
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | COMFYOPS_COMFYUI_HOST | 127.0.0.1 | ComfyUI host |
 | COMFYOPS_COMFYUI_PORT | 11086 | ComfyUI port |
-| COMFYOPS_COMFYUI_DIR | D:\ComfyUI | ComfyUI installation dir |
+| COMFYOPS_COMFYUI_DIR | D:\ComfyUI (installed: an existing ComfyUI folder if one is found) | ComfyUI installation dir |
 | COMFYOPS_COMFYUI_PYTHON | (auto) | ComfyUI venv python for the sidecar |
-| COMFYOPS_MODELS_DIR | D:\ComfyUI\models | Model file location (must be ComfyUI's tree) |
-| COMFYOPS_HF_TOKEN | (empty) | Hugging Face token for gated model downloads |
-| COMFYOPS_TIMEOUT | 900 | Generation timeout in seconds |
+| COMFYOPS_MODELS_DIR | D:\ComfyUI\models (installed: `models` under the ComfyUI dir) | Model file location (must be ComfyUI's tree); several trees separated by `;` |
+| COMFYOPS_HF_TOKEN | (empty; falls back to HF_TOKEN) | Hugging Face token for gated model downloads |
+| COMFYOPS_TIMEOUT | 300 (the shipped .env.example sets 900) | Generation timeout in seconds |
+| COMFYOPS_MAX_QUEUE | 5 | Queue size limit. Read by the config but not enforced anywhere yet |
 | COMFYOPS_WORKFLOWS_DIR | ./workflows | Curated workflow depot |
+| COMFYOPS_TEMPLATES_DIR | (empty: found in ComfyUI's own venv) | Official workflow templates |
+| COMFYOPS_DATA_DIR | ./data (installed: `data` in the settings folder) | Library database, logs, artifacts |
+| COMFYOPS_AUTO_INSTALL_NODES | 1 | Install missing custom nodes via ComfyUI-Manager |
+| COMFYOPS_MANAGER_BOOTSTRAP | 1 | Clone ComfyUI-Manager when it is missing |
+| COMFYOPS_MANAGER_INSTALL_TIMEOUT | 600 | Seconds to wait for a node install |
 | COMFYOPS_OLLAMA_URL | http://127.0.0.1:11434 | Prompt refinement LLM |
 | COMFYOPS_LLM_MODEL | (varies) | Ollama model for prompt refinement |
-| PORT | 11087 | Backend FastMCP/REST port |
+| PORT | 11087 (installed app: 11272) | Backend FastMCP/REST port |
 | COMFYOPS_FRONTEND_PORT | 11088 | Vite dev port |
+| MCP_TRANSPORT | (unset) | `stdio` forces stdio even when PORT is set |
 
 ## Prerequisites
 
-- Python 3.11+, uv, Node.js 18+ (webapp)
+- Installed app: none beyond Windows; installing ComfyUI from the app needs
+  git and uv. The .mcpb bundle needs uv.
+- From source: Python 3.11+, uv, Node.js 18+ (webapp)
 - ComfyUI at COMFYOPS_COMFYUI_DIR - updated 0.33+ (git pull + `pip install -r
   requirements.txt` + torch 2.11 cu128 from the pytorch index); the sidecar uses
-  ComfyUI's OWN venv python (never comfyops' - no torch there)
+  ComfyUI's OWN venv python (never comfyops' - no torch there). `comfy_server`
+  `install` and `update`, or the dashboard's buttons, do this for you. Last
+  verified against ComfyUI 0.46.0.
 - Verified model set for PNG gen (~11.7 GB): flux-2-klein-4b-fp8.safetensors
   (diffusion_models), qwen_3_4b.safetensors (text_encoders), flux2-vae.safetensors
   (vae) - see models_manifest.yaml for sha256s
