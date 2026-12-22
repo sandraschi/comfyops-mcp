@@ -23,12 +23,14 @@ comfyops-mcp (FastMCP 3.4+, HTTP :11087 + stdio)
   |-- comfy_comic        - comic panels and strip assembly
   |-- comfy_library      - SQLite generation history (gallery data)
   |-- comfy_projects     - group generations into named projects
+  |-- comfy_gpu          - graphics card use; unload and reload models, only on request
+  |-- comfy_cast         - characters for animation (Nano Banana 3, spending limit)
   |-- comfy_agentic_assist - SEP-1577 sampling workflow
   |-- show_comfyops_status_card, show_generation_card - prefab cards
   |-- Starlette REST     - /api/health, /api/v1/diagnostics, /api/v1/request-log,
   |                        /api/comfyui/*, /api/models, /api/vram, /api/gallery*,
   |                        /api/generate, /api/workflows*, /api/output/*,
-  |                        /api/prompt*, /api/nodes*
+  |                        /api/prompt*, /api/nodes*, /api/gpu*, /api/spend*, /api/cast*
   '-- ComfyUI sidecar    - managed child process on :11086 (own venv python)
 ```
 

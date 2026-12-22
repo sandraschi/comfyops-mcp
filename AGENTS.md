@@ -21,6 +21,10 @@
 | `src/comfyops_mcp/tools/models_tool.py` | comfy_models portmanteau |
 | `src/comfyops_mcp/tools/library.py` | comfy_library portmanteau |
 | `src/comfyops_mcp/tools/agentic.py` | comfy_agentic_assist |
+| `src/comfyops_mcp/tools/studio.py` | comfy_gpu, comfy_cast |
+| `src/comfyops_mcp/gpu.py` | What is on the card; unload and reload, only on request |
+| `src/comfyops_mcp/nanobanana.py` | Nano Banana 3 and the spending ledger (`data/spend.sqlite3`) |
+| `src/comfyops_mcp/casting.py` | Character briefs, candidates and picks (`data/cast/`) |
 | `src/comfyops_mcp/tools/prefab/cards.py` | Prefab UI cards |
 | `workflows/` | Curated ComfyUI workflow JSONs |
 | `web_sota/` | Vite + React dashboard |
@@ -33,6 +37,8 @@
 | comfy_workflows | list, get, validate, register | Curated workflow depot |
 | comfy_models | list_installed, download, check_vram, health | download = HF streaming, sha256 verify, Bearer auth (COMFYOPS_HF_TOKEN) |
 | comfy_library | recent, search, record | SQLite generation history |
+| comfy_gpu | status, release, restore | release needs the exact id and confirm=true |
+| comfy_cast | list, get, brief, candidates, pick, budget | Nano Banana 3, inside the spending limit |
 | comfy_agentic_assist | — | SEP-1577 sampling for multi-step gen |
 
 ## Quick Ref
@@ -42,6 +48,8 @@ uv run python -m comfyops_mcp.server           # stdio
 ```
 
 ## Danger Zones
+- Never unload another program's model without the person's yes: other agents use the same card
+- comfy_cast candidates cost real money; the limit is set by a person in the dashboard only
 - comfy_generate can saturate the GPU for 30-300s — vram_guard prevents OOM
 - Workflows execute arbitrary ComfyUI node graphs — trust curated workflows only
 - ComfyUI must be installed at COMFYOPS_COMFYUI_DIR (or connected remotely)

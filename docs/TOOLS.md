@@ -1,6 +1,6 @@
 # Tool Reference
 
-Twelve tools: ten that take an `operation` (or, for `comfy_agentic_assist`, a goal) and two
+Fourteen tools: twelve that take an `operation` (or, for `comfy_agentic_assist`, a goal) and two
 status cards.
 
 | Tool | Purpose |
@@ -14,6 +14,8 @@ status cards.
 | `comfy_comic` | Comic panels and strips |
 | `comfy_library` | Generation history |
 | `comfy_projects` | Group generations into projects |
+| `comfy_gpu` | See what is on the graphics card, unload a language model on request, load it again |
+| `comfy_cast` | Design characters for animation with Nano Banana 3, inside a spending limit |
 | `comfy_agentic_assist` | Plan a multi-step generation |
 | `show_comfyops_status_card`, `show_generation_card` | Cards for hosts that render them |
 
@@ -336,6 +338,46 @@ read as an id. Errors: `not_found` (lists existing projects), `exists`, `validat
 
 Projects live in `data/library.sqlite3` next to the generations. MCP only: the REST API and
 the dashboard have no project routes.
+
+## comfy_gpu
+
+The card is shared with Ollama, LM Studio and other programs. Nothing is ever unloaded
+automatically: a release needs the model's exact id and `confirm=true`, given only after the
+person agreed. The dashboard's **GPU** page does the same with buttons, and can also load a
+picture model and keep it on the card between pictures.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `operation` | `status`, `release`, `restore` | required | What to do |
+| `source` | `ollama`, `lmstudio`, `comfyui` | none | Who holds the model (release, restore) |
+| `model_id` | str | none | The id from `status` (release, restore) |
+| `confirm` | bool | false | release: the person said yes to this model |
+| `programs` | bool | false | status: also list every program on the card |
+
+REST: `GET /api/gpu`, `POST /api/gpu/release`, `/api/gpu/restore`, `/api/gpu/load`.
+
+## comfy_cast
+
+A character starts as a brief with several variants. `candidates` buys one picture per
+variant from Nano Banana 3 (about 5 cents each at 2K), the person picks one, and that picture
+is the master for everything drawn later. Files live in `data/cast/<slug>`, which git ignores.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `operation` | `list`, `get`, `brief`, `candidates`, `pick`, `budget` | required | What to do |
+| `slug` | str | none | The character's id |
+| `name`, `about`, `variants` | str, str, list | none | brief: who she is and the looks to try |
+| `size` | `1K`, `2K`, `4K` | `2K` | brief: picture size |
+| `only` | list | none | candidates: just these variant ids |
+| `pick` | str | none | pick: the chosen variant |
+
+Money: every call is booked at its highest possible price before it is sent, and refused when
+it would pass the limit. The limit starts at $0 and is set only on the dashboard's **Cast**
+page, never through a tool. The API key is typed there too; it is checked with a free call and
+stored in `.env` as `COMFYOPS_GEMINI_KEY`.
+
+REST: `/api/spend`, `/api/spend/limit`, `/api/spend/key`, `/api/cast`, `/api/cast/<slug>`,
+`/api/cast/<slug>/candidates`, `/api/cast/<slug>/pick`, `/api/cast/<slug>/file/<name>`.
 
 ## comfy_agentic_assist
 

@@ -9,6 +9,7 @@ dist/
 web_sota/dist/
 data/*.sqlite3
 data/*.log
+data/cast/
 *.db
 *.mcpb
 .bak

@@ -29,6 +29,8 @@
     { "name": "comfy_server", "description": "Find, start, stop, restart, install and update ComfyUI; read its log" },
     { "name": "comfy_projects", "description": "Group generations into projects and get their files back" },
     { "name": "comfy_comic", "description": "Generate comic panels and assemble them into a strip" },
+    { "name": "comfy_gpu", "description": "See what is on the graphics card; unload or reload a model when the person asks" },
+    { "name": "comfy_cast", "description": "Design characters for animation with Nano Banana 3, inside a spending limit" },
     { "name": "comfy_agentic_assist", "description": "Plan a generation for a goal stated in plain words" },
     { "name": "show_comfyops_status_card", "description": "Status card for ComfyUI and the server" },
     { "name": "show_generation_card", "description": "Card showing one generation" }

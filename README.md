@@ -2,7 +2,7 @@
 
 Wraps ComfyUI so you can generate images, video, and upscales from a prompt — without ever touching the node editor. Pick a curated workflow, type what you want, get a PNG or MP4.
 
-**FastMCP 3.4+** | 10 tools | 34 curated workflows | ComfyUI :11086 | Backend :11087 | Dashboard :11088
+**FastMCP 3.4+** | 14 tools | 34 curated workflows | ComfyUI :11086 | Backend :11087 | Dashboard :11088
 
 <p align="center">
   <img src="https://img.shields.io/badge/FastMCP-3.4+-7c5cfc?style=flat-square" alt="FastMCP">
@@ -24,6 +24,8 @@ Wraps ComfyUI so you can generate images, video, and upscales from a prompt — 
 - Inpaint and edit (SD1.5 inpaint/img2img; FLUX fill curated)
 - Browse and catalog workflows from the community
 - Remember every generation with its seed so you can reproduce it later
+- Show what is on the graphics card, and hand it over when you say so (GPU page)
+- Design characters for animation with Nano Banana 3, inside a spending limit you set (Cast page)
 
 **Who is it for?**
 - **You, who just wants pictures** — prompt in, PNG out

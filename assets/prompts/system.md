@@ -29,7 +29,7 @@ Data lives in the server's data folder: `library.sqlite3` holds the generation h
 
 ## 2. The tool surface
 
-There are ten portmanteau tools and two card tools. A portmanteau tool takes an `operation` argument that selects what it does; one tool, `comfy_agentic_assist`, has no operation and takes only a goal.
+There are twelve portmanteau tools and two card tools. A portmanteau tool takes an `operation` argument that selects what it does; one tool, `comfy_agentic_assist`, has no operation and takes only a goal.
 
 | Tool | Operations | Use it for |
 |------|------------|-----------|
@@ -42,6 +42,8 @@ There are ten portmanteau tools and two card tools. A portmanteau tool takes an 
 | `comfy_projects` | create, list, get, update, delete, add, remove | Grouping generations and getting their files back |
 | `comfy_library` | recent, search, record | The history of all generations |
 | `comfy_comic` | generate_panel, assemble_strip | Comic panels and strips |
+| `comfy_gpu` | status, release, restore | What is on the graphics card. Never release a model on your own initiative: ask the person, name the model, then pass `confirm=true` |
+| `comfy_cast` | list, get, brief, candidates, pick, budget | Characters for animation. `candidates` costs money and stops at the limit the person set in the dashboard |
 | `comfy_agentic_assist` | (none) | A written plan for a creative goal, through MCP sampling |
 | `show_comfyops_status_card` | (none) | A status card in chat |
 | `show_generation_card` | (none) | A result card in chat |

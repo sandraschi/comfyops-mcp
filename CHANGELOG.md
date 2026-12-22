@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **GPU page** and **comfy_gpu** (new): see which models Ollama, LM Studio and ComfyUI hold on
+  the card, unload the ones you tick, load them again, and keep a picture model loaded between
+  pictures. Nothing is unloaded without a confirmation
+- **Cast page** and **comfy_cast** (new): design a character from a brief with several variants,
+  buy one round of pictures from Nano Banana 3, compare them and pick the master
+- **Spending limit**: starts at $0, set only in the dashboard. Each call is booked at its highest
+  price first and refused when it would pass the limit
+- The Gemini key is entered on the Cast page, checked with a free call and stored in `.env`
+
 ## 0.3.0 (2026-12-21) - Onboarding, official templates, picture/video/3D, projects
 
 - **comfy_server** (new tool): find, start, stop and restart ComfyUI, read its log, install it
