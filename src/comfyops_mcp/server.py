@@ -35,6 +35,7 @@ def register_tools():
     from comfyops_mcp.tools.prefab.cards import register_prefab_cards
     from comfyops_mcp.tools.projects_tool import register_tools as reg_projects
     from comfyops_mcp.tools.server_tool import register_tools as reg_server
+    from comfyops_mcp.tools.studio import register_tools as reg_studio
     from comfyops_mcp.tools.workflows import register_tools as reg_wf
 
     reg_gen(mcp)
@@ -47,6 +48,7 @@ def register_tools():
     reg_jobs(mcp)
     reg_server(mcp)
     reg_projects(mcp)
+    reg_studio(mcp)
     register_prefab_cards(mcp)
 
 
@@ -116,6 +118,7 @@ def _run_http(port: int):
 
     from comfyops_mcp import rest_api as _rest
     from comfyops_mcp import rest_server as _rest_srv
+    from comfyops_mcp.rest_studio import ROUTES as _studio_routes
 
     app = Starlette(
         routes=[
@@ -146,6 +149,7 @@ def _run_http(port: int):
             Route("/api/nodes/status", endpoint=_rest.api_nodes_status),
             Route("/api/nodes/install", endpoint=_rest.api_nodes_install, methods=["POST"]),
             Route("/api/nodes/ensure", endpoint=_rest.api_nodes_ensure, methods=["POST"]),
+            *_studio_routes,
             Route("/health", endpoint=health),
             Mount("/", app=mcp.http_app()),
         ],

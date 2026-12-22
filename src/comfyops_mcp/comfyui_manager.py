@@ -104,14 +104,37 @@ async def check_vram(model_vram_gb: float = 4.0) -> dict:
         return {"ok": False, "vram_free": 0, "required": model_vram_gb, "error": health.get("error")}
 
     vram_free_gb = health.get("vram_free", 0) / (1024**3)
+    if _kept:
+        # Memory ComfyUI itself holds is not in the way: it swaps its own models.
+        devices = health.get("cuda_devices") or [{}]
+        vram_free_gb += (devices[0].get("torch_vram_total") or 0) / (1024**3)
     if vram_free_gb < model_vram_gb:
         return {
             "ok": False,
             "vram_free": round(vram_free_gb, 1),
             "required": model_vram_gb,
-            "error": f"Only {vram_free_gb:.1f} GB VRAM free, need ~{model_vram_gb:.1f} GB. Try closing other GPU apps.",
+            "error": f"Only {vram_free_gb:.1f} GB VRAM free, need ~{model_vram_gb:.1f} GB. Make room on the GPU page.",
         }
     return {"ok": True, "vram_free": round(vram_free_gb, 1), "required": model_vram_gb}
+
+
+# The workflow a person asked to keep on the card between jobs, or None.
+_kept: str | None = None
+
+
+def keep_loaded(workflow_id: str | None) -> None:
+    global _kept
+    _kept = workflow_id
+
+
+def kept_loaded() -> str | None:
+    return _kept
+
+
+async def free_vram_after_job() -> None:
+    """Give the card back after a job, unless a person asked to keep the model there."""
+    if not _kept:
+        await free_vram()
 
 
 async def free_vram() -> dict:
@@ -240,7 +263,7 @@ async def wait_for_result(prompt_id: str, timeout: int | None = None) -> dict:
                     return {"ok": False, "error": "Job was cancelled.", "cancelled": True, "prompt_id": prompt_id}
                 return {"ok": False, "error": f"Generation failed: {messages}", "prompt_id": prompt_id}
             if completed or status_str == "success" or outputs:
-                await free_vram()
+                await free_vram_after_job()
                 return {"ok": True, "outputs": _gather_outputs(outputs), "prompt_id": prompt_id}
             # Still queued/running - keep polling
     # Not a failure of the job: it is still on ComfyUI's queue.

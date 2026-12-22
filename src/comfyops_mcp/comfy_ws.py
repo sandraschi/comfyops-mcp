@@ -76,13 +76,13 @@ async def stream_to_completion(workflow_graph: dict[str, Any], timeout: int | No
     client = ComfyAsyncClient()
 
     async def _run() -> dict[str, Any]:
-        from comfyops_mcp.comfyui_manager import _gather_outputs, free_vram
+        from comfyops_mcp.comfyui_manager import _gather_outputs, free_vram_after_job
 
         async for event in client.queue_and_stream(workflow_graph):
             if event["status"] == "completed":
                 outputs = event.get("output", {})
                 # /ws executed output shape differs from /history; normalize via _gather
-                await free_vram()
+                await free_vram_after_job()
                 return {
                     "ok": True,
                     "outputs": _gather_outputs(outputs) if isinstance(outputs, dict) else [],

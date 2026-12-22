@@ -75,4 +75,5 @@ MANAGER_INSTALL_TIMEOUT = int(os.environ.get("COMFYOPS_MANAGER_INSTALL_TIMEOUT",
 
 # Prompt refinement LLM (Ollama)
 OLLAMA_URL = os.environ.get("COMFYOPS_OLLAMA_URL", "http://127.0.0.1:11434")
+LMSTUDIO_URL = os.environ.get("COMFYOPS_LMSTUDIO_URL", "http://127.0.0.1:1234")
 LLM_MODEL = os.environ.get("COMFYOPS_LLM_MODEL", "pdurugyan/qwen3.5-9b-deepseek-v4-flash-Q4_K_M-v_2:latest")
