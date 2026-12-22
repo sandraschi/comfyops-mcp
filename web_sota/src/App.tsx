@@ -4,6 +4,8 @@ import Topbar from "@/components/Topbar";
 import Dashboard from "@/pages/Dashboard";
 import Generate from "@/pages/Generate";
 import Gallery from "@/pages/Gallery";
+import Cast from "@/pages/Cast";
+import Gpu from "@/pages/Gpu";
 import Workflows from "@/pages/Workflows";
 import Models from "@/pages/Models";
 import Discover from "@/pages/Discover";
@@ -21,6 +23,10 @@ function PageContent({ page, onNavigate }: { page: Page; onNavigate: (p: string)
       return <Generate />;
     case "gallery":
       return <Gallery />;
+    case "cast":
+      return <Cast />;
+    case "gpu":
+      return <Gpu />;
     case "workflows":
       return <Workflows />;
     case "discover":

@@ -6,6 +6,8 @@ import {
   Workflow,
   Cpu,
   Compass,
+  Gauge,
+  Users,
   HelpCircle,
   Settings,
   ChevronLeft,
@@ -16,6 +18,8 @@ export type Page =
   | "dashboard"
   | "generate"
   | "gallery"
+  | "cast"
+  | "gpu"
   | "workflows"
   | "models"
   | "discover"
@@ -32,6 +36,8 @@ const navItems: NavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "generate", label: "Generate", icon: Sparkles },
   { id: "gallery", label: "Gallery", icon: Image },
+  { id: "cast", label: "Cast", icon: Users },
+  { id: "gpu", label: "GPU", icon: Gauge },
   { id: "workflows", label: "Workflows", icon: Workflow },
   { id: "discover", label: "Discover", icon: Compass },
   { id: "models", label: "Models", icon: Cpu },
