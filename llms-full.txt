@@ -15,7 +15,7 @@ the model files a template needs, and installs missing custom nodes.
 ```
 comfyops-mcp (FastMCP 3.4+, HTTP :11087 + stdio)
   |-- comfy_generate     - image, video, 3D, upscale, inpaint, edit; VRAM guard
-  |-- comfy_workflows    - curated workflow depot (33 JSONs) + official templates
+  |-- comfy_workflows    - curated workflow depot (34 JSONs) + official templates
   |-- comfy_models       - list installed models, HF downloads, VRAM, health
   |-- comfy_nodes        - missing custom nodes via ComfyUI-Manager
   |-- comfy_jobs         - status, wait, cancel, list for queued jobs
