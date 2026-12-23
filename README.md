@@ -37,6 +37,36 @@ Wraps ComfyUI so you can generate images, video, and upscales from a prompt — 
 
 ## Preview
 
+### One prompt, three media
+
+One sentence became a picture, the picture became a video, and the same picture became a 3D
+model. No workflow was chosen at any step: the server picked an official ComfyUI template for
+each. Run on 2026-12-23, ComfyUI 0.46.0, RTX 4090 24 GB, about 9.5 minutes in total.
+
+| 1. Text to image (63 s) | 3. Image to 3D (263 s) |
+|-------------------------|------------------------|
+| ![Generated fox](docs/screenshots/fox-image.jpg) | ![The 3D model from three sides](docs/screenshots/fox-3d-views.jpg) |
+| `image_minimax_h3_t2i`, 1024x1024 | `3d_pixal3d_trellis2_image_to_model`: GLB, 699,358 triangles, colour, roughness, normal and occlusion maps. The model made up the back and top, which the picture never showed. Rendered in Blender |
+
+**2. Image to video (237 s)** - `video_minimax_h3_i2v`, 4.5 s, 640x640, 24 fps, with audio.
+One frame per second below; [the video itself](docs/screenshots/fox-video.mp4).
+
+![One frame per second of the fox video](docs/screenshots/fox-video-frames.jpg)
+
+```
+comfy_projects(operation="create", name="fox demo")
+comfy_generate(operation="image", project="fox demo", size="1024x1024",
+               prompt="a red fox standing in fresh snow, full body, side view, looking at the camera, ...")
+comfy_generate(operation="video", project="fox demo", image_input=<that image>, seconds=4, wait=False,
+               prompt="the fox turns its head, sniffs the air and takes two steps through the snow")
+comfy_generate(operation="model_3d", project="fox demo", image_input=<that image>, wait=False)
+```
+
+The three templates need their model files installed first;
+`comfy_models(operation="download_template", template=...)` fetches them.
+
+### Dashboard
+
 | ComfyUI Node Editor (what we wrap) | comfyops Dashboard (what you see) |
 |------------------------------------|-----------------------------------|
 | ![ComfyUI](docs/screenshots/comfyui-node-editor.png) | ![Dashboard](docs/screenshots/dashboard.png) |
