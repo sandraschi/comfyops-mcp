@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.2",
   "name": "comfyops-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Local image, video and 3D generation through ComfyUI",
   "author": { "name": "sandraschi" },
   "icon": "assets/icon.png",

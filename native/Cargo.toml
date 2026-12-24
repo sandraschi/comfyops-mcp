@@ -1,6 +1,6 @@
 [package]
 name = "comfyops-mcp-native"
-version = "0.4.0"
+version = "0.5.0"
 description = "Tauri desktop shell for the comfyops dashboard"
 edition = "2021"
 

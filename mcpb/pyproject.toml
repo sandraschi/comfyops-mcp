@@ -2,7 +2,7 @@
 # this file; the code itself comes from src/ on PYTHONPATH, so nothing is built.
 [project]
 name = "comfyops-mcp-bundle"
-version = "0.4.0"
+version = "0.5.0"
 description = "Local image, video and 3D generation through ComfyUI"
 requires-python = ">=3.11"
 dependencies = [
