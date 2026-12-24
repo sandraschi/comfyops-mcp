@@ -36,6 +36,7 @@ const PAGE_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
   generate: "Generate",
   gallery: "Gallery",
+  projects: "Projects",
   cast: "Cast",
   gpu: "GPU",
   workflows: "Workflows",

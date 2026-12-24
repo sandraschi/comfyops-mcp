@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Sparkles,
   Image,
+  Clapperboard,
   Workflow,
   Cpu,
   Compass,
@@ -18,6 +19,7 @@ export type Page =
   | "dashboard"
   | "generate"
   | "gallery"
+  | "projects"
   | "cast"
   | "gpu"
   | "workflows"
@@ -36,6 +38,7 @@ const navItems: NavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "generate", label: "Generate", icon: Sparkles },
   { id: "gallery", label: "Gallery", icon: Image },
+  { id: "projects", label: "Projects", icon: Clapperboard },
   { id: "cast", label: "Cast", icon: Users },
   { id: "gpu", label: "GPU", icon: Gauge },
   { id: "workflows", label: "Workflows", icon: Workflow },
