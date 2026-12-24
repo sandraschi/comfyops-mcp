@@ -97,7 +97,7 @@ The three templates need their model files installed first;
 
 ## Install
 
-**Windows app (recommended).** Download `comfyops-mcp-0.3.0-setup.exe` from the
+**Windows app (recommended).** Download `comfyops-mcp-0.4.0-setup.exe` from the
 [Releases page](https://github.com/sandraschi/comfyops-mcp/releases/latest) and run it.
 It installs for the current user, needs no administrator rights, and puts **ComfyOps**
 in the Start menu. Nothing else has to be installed first: the dashboard and its
@@ -111,7 +111,7 @@ downloads and sets up the engine (needs `git` and `uv` on the PC; about 5 GB), *
 An existing ComfyUI in `D:\ComfyUI`, `C:\ComfyUI` or your user folder is found on its own.
 Models are not downloaded by the installer - see the onboarding guide.
 
-**Claude Desktop only.** Download `comfyops-mcp-0.3.0.mcpb` from the same Releases page
+**Claude Desktop only.** Download `comfyops-mcp-0.4.0.mcpb` from the same Releases page
 and drag it onto Claude Desktop (Settings, Extensions). This adds the tools without
 the dashboard. It needs `uv`; `install.ps1` from the release installs `uv` and the
 bundle in one step.

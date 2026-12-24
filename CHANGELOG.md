@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-24) - GPU page, Cast page, a demo in the README
 
 - **GPU page** and **comfy_gpu** (new): see which models Ollama, LM Studio and ComfyUI hold on
   the card, unload the ones you tick, load them again, and keep a picture model loaded between
@@ -10,6 +10,13 @@
 - **Spending limit**: starts at $0, set only in the dashboard. Each call is booked at its highest
   price first and refused when it would pass the limit
 - The Gemini key is entered on the Cast page, checked with a free call and stored in `.env`
+- **New settings**: `COMFYOPS_LMSTUDIO_URL` and `COMFYOPS_GEMINI_KEY`, both optional
+- **Workflow** `qwen-image-21-omni-fp8` added; 34 curated workflows
+- **README**: "One prompt, three media" - one sentence turned into a picture, a video and a 3D
+  model on 2026-12-23, with the outputs and the four calls
+- **Docs**: the README tool table, `llms.txt` and `llms-full.txt` list all 14 tools; the prompt
+  examples cover the two new tools (153 examples)
+- Installer and bundle: `comfyops-mcp-0.4.0-setup.exe`, `comfyops-mcp-0.4.0.mcpb`
 
 ## 0.3.0 (2026-12-21) - Onboarding, official templates, picture/video/3D, projects
 
