@@ -3,6 +3,51 @@
 Running record of installer and bundle builds: what was built, what failed, how it was fixed.
 Newest entry first.
 
+## 0.4.0 - 2026-12-24 - GPU and Cast pages
+
+Built with `native/build.ps1` (installer, under PowerShell 7) and `scripts/mcpb-pack.ps1` (bundle).
+
+| Artifact | Size | Notes |
+|---|---|---|
+| `comfyops-mcp-0.4.0-setup.exe` | 41.3 MB | Tauri 2 NSIS, current-user install |
+| `comfyops-mcp-0.4.0.mcpb` | 159 KB | 14 tools, 34 workflows, 153 prompt examples |
+| frozen backend inside the installer | 39 MB | PyInstaller onefile |
+
+### Pitfalls audit, changes since 0.3.0 only
+
+The new code is `gpu.py`, `casting.py`, `nanobanana.py`, `rest_studio.py`, `tools/studio.py` and
+the GPU and Cast pages. Checked: the new pages call the backend only through `API_BASE`
+(`web_sota/src/lib/studio-api.ts`), character pictures load from the address the CSP `img-src`
+already allows, the new modules keep their data under `DATA_DIR` and the key in the app's own
+`.env`, Pillow and python-dotenv were already dependencies, and the contact sheet uses Pillow's
+built-in font, so no font file has to ship. Sections A, C, D, F to J are unchanged.
+
+### Failures and fixes
+
+1. **`native/build.ps1` stops at step 2 under Windows PowerShell 5.1.** With
+   `$ErrorActionPreference = 'Stop'`, `taskkill ... 2>&1 | Out-Null` turns taskkill's "process not
+   found" line into a terminating error when no leftover backend is running. PowerShell 7 does not.
+   Worked around by running the script with `pwsh.exe`; the script and the `just build-native`
+   recipe (which calls `powershell.exe`) are not fixed yet.
+2. **The bundle's pollution check refused `.bak` files in `mcpb\`.** They were my own timestamped
+   backups from the version bump. Removed after the bump was committed; the pack then passed.
+
+### Verification
+
+- Frozen backend smoke (inside the build): 14 tools, 34 workflows, answered on a free port.
+- Bundle: launch check passed; clean unpacked copy without the repo venv answered over stdio as
+  version 0.4.0 with 14 tools.
+- Installer smoke test (`scripts/cua-smoke.py` v18): 12 of 12 phases passed. All 10 sidebar pages
+  opened, Cast and GPU among them, each different from the last; the backend logged 45 requests
+  during the walk; uninstall left no folder and no registry entry.
+- Fleet release gate passed against `dist\` before publishing.
+- 256 tests pass; ruff, `tsc -b` and `biome ci src/` are clean (Biome: 52 warnings, 0 errors).
+
+### Not tested in the installed app
+
+- No model was unloaded from the GPU page and no pictures were bought on the Cast page; the smoke
+  test only opens the pages. The known limits listed under 0.3.0 still apply.
+
 ## 0.3.0 - 2026-12-21 - first Windows installer and first Claude Desktop bundle
 
 Built with `native/build.ps1` (installer) and `scripts/mcpb-pack.ps1` (bundle).
