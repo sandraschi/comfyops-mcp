@@ -15,6 +15,8 @@ import {
   updateProject,
 } from "@/lib/projects-api";
 
+import StartHere from "@/components/StartHere";
+
 // three.js is large; it is fetched only when someone opens a 3D model.
 const ModelViewer = lazy(() => import("@/components/ModelViewer"));
 
@@ -24,12 +26,16 @@ const when = (iso: string | null) =>
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** Projects: each one a storyboard of what was made in it, in the order it was made. */
-export default function Projects() {
+export default function Projects({ onNavigate }: { onNavigate: (page: string) => void }) {
   const [open, setOpen] = useState<number | null>(null);
-  return open === null ? <Shelf onOpen={setOpen} /> : <Storyboard id={open} onBack={() => setOpen(null)} />;
+  return open === null ? (
+    <Shelf onOpen={setOpen} onNavigate={onNavigate} />
+  ) : (
+    <Storyboard id={open} onBack={() => setOpen(null)} />
+  );
 }
 
-function Shelf({ onOpen }: { onOpen: (id: number) => void }) {
+function Shelf({ onOpen, onNavigate }: { onOpen: (id: number) => void; onNavigate: (page: string) => void }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [unfiled, setUnfiled] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +96,9 @@ function Shelf({ onOpen }: { onOpen: (id: number) => void }) {
         </p>
       )}
       {!projects && !error && <p className="text-zinc-300">Loading projects...</p>}
+      {projects && (
+        <StartHere empty={projects.length === 0 && unfiled === 0} onChanged={refresh} onNavigate={onNavigate} />
+      )}
       {projects?.length === 0 && (
         <p className="glass-card p-6 text-zinc-300">
           No projects yet. A project keeps the pictures, videos and 3D models of one piece of work together, in the order

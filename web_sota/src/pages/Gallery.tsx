@@ -11,6 +11,7 @@ import {
   type GalleryQuery,
   type RelatedResult,
 } from "@/lib/api";
+import StartHere from "@/components/StartHere";
 import {
   ImageIcon,
   Loader2,
@@ -48,11 +49,12 @@ const inputCls =
   "bg-zinc-800/60 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm text-zinc-200 " +
   "focus:outline-none focus:border-blue-500/60 placeholder:text-zinc-600";
 
-export default function Gallery() {
+export default function Gallery({ onNavigate }: { onNavigate: (page: string) => void }) {
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [error, setError] = useState("");
   const [workflows, setWorkflows] = useState<string[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -95,6 +97,7 @@ export default function Gallery() {
         setError(e instanceof Error ? e.message : "Failed to load");
       } finally {
         setLoading(false);
+        setLoadedOnce(true);
       }
     },
     [query]
@@ -217,7 +220,7 @@ export default function Gallery() {
     return () => window.removeEventListener("keydown", onKey);
   }, [lightbox, items]);
 
-  if (loading && items.length === 0) {
+  if (loading && !loadedOnce) {
     return (
       <div data-testid="gallery" className="page-container">
         <div className="flex items-center justify-center h-64 text-zinc-500">
@@ -246,6 +249,8 @@ export default function Gallery() {
           {total} generation{total === 1 ? "" : "s"}
         </p>
       </div>
+
+      <StartHere empty={total === 0 && !hasFilters} onChanged={() => load(true)} onNavigate={onNavigate} />
 
       {/* Toolbar: search, sort, filters, export */}
       <div data-testid="gallery-toolbar" className="glass-card p-4 mb-5 space-y-3">
@@ -392,7 +397,7 @@ export default function Gallery() {
         </div>
       )}
 
-      {items.length === 0 ? (
+      {items.length === 0 && !hasFilters ? null : items.length === 0 ? (
         <div className="glass-card p-12 text-center">
           <ImageIcon className="w-12 h-12 mx-auto mb-3 text-zinc-700" />
           <p className="text-zinc-500">No generations match.</p>
@@ -646,7 +651,7 @@ export default function Gallery() {
           <div className="mt-4 max-w-2xl text-center">
             <p className="text-zinc-300 text-sm leading-relaxed">{lightbox.item.prompt}</p>
             <p className="text-zinc-500 text-xs mt-2 font-mono">
-              {lightbox.item.workflow_id} · seed {lightbox.item.seed} ·{" "}
+              {lightbox.item.workflow_id} · {lightbox.item.seed != null && `seed ${lightbox.item.seed} · `}
               {new Date(lightbox.item.date).toLocaleString()} · {lightbox.index + 1}/{items.length}
             </p>
           </div>

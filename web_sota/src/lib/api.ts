@@ -46,6 +46,9 @@ export interface Workflow {
   params: Record<string, unknown>;
   docs: string;
   node_count?: number;
+  /** False when the workflow names model files that are in no models folder. */
+  runnable?: boolean;
+  missing_models?: string[];
 }
 
 export interface ModelInfo {
@@ -191,7 +194,7 @@ export async function enhancePrompt(
 export interface GalleryItem {
   prompt_id: string;
   prompt: string;
-  seed: number;
+  seed: number | null;
   workflow_id: string;
   model: string;
   date: string;

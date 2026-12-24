@@ -23,9 +23,9 @@ function PageContent({ page, onNavigate }: { page: Page; onNavigate: (p: string)
     case "generate":
       return <Generate />;
     case "gallery":
-      return <Gallery />;
+      return <Gallery onNavigate={onNavigate} />;
     case "projects":
-      return <Projects />;
+      return <Projects onNavigate={onNavigate} />;
     case "cast":
       return <Cast />;
     case "gpu":
