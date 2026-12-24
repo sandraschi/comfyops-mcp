@@ -104,15 +104,26 @@ def list_projects(limit: int = 50) -> dict:
         return {"ok": True, "projects": [_summary(conn, r) for r in rows], "unfiled_generations": unfiled}
 
 
-def get(ref: str | int, limit: int = 20) -> dict:
+def get(ref: str | int, limit: int = 20, oldest_first: bool = False) -> dict:
+    """A project and its generations: newest first, or in the order they were made."""
     with _connect() as conn:
         row = _find(conn, ref)
         if not row:
             return _unknown(conn, ref)
+        order = "ASC" if oldest_first else "DESC"
         gens = conn.execute(
-            "SELECT * FROM generations WHERE project_id = ? ORDER BY created_at DESC LIMIT ?", (row["id"], limit)
+            f"SELECT * FROM generations WHERE project_id = ? ORDER BY created_at {order} LIMIT ?", (row["id"], limit)
         ).fetchall()
         return {"ok": True, "project": _summary(conn, row), "items": [_generation(g) for g in gens]}
+
+
+def unfiled(limit: int = 60) -> dict:
+    """Generations that belong to no project, newest first."""
+    with _connect() as conn:
+        gens = conn.execute(
+            "SELECT * FROM generations WHERE project_id IS NULL ORDER BY created_at DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return {"ok": True, "items": [_generation(g) for g in gens]}
 
 
 def update(ref: str | int, name: str | None = None, description: str | None = None) -> dict:

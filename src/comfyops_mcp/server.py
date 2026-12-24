@@ -118,6 +118,7 @@ def _run_http(port: int):
 
     from comfyops_mcp import rest_api as _rest
     from comfyops_mcp import rest_server as _rest_srv
+    from comfyops_mcp.rest_projects import ROUTES as _project_routes
     from comfyops_mcp.rest_studio import ROUTES as _studio_routes
 
     app = Starlette(
@@ -150,6 +151,7 @@ def _run_http(port: int):
             Route("/api/nodes/install", endpoint=_rest.api_nodes_install, methods=["POST"]),
             Route("/api/nodes/ensure", endpoint=_rest.api_nodes_ensure, methods=["POST"]),
             *_studio_routes,
+            *_project_routes,
             Route("/health", endpoint=health),
             Mount("/", app=mcp.http_app()),
         ],
