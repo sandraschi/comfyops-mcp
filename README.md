@@ -22,6 +22,7 @@ Wraps ComfyUI so you can generate images, video, and upscales from a prompt — 
 - Turn text or photos into short videos — curated (Wan 2.1/2.2, Hunyuan, LTX, Mochi, Cosmos) — not yet end-to-end verified
 - Upscale / restore old images — curated (ESRGAN, SUPIR) — not yet end-to-end verified
 - Inpaint and edit (SD1.5 inpaint/img2img; FLUX fill curated)
+- Colorize black and white photographs without redrawing them: the photograph's own lightness is kept and only colour is added (Colorize page) - checked on test pictures that were made grey, not yet on real old scans
 - Browse and catalog workflows from the community
 - Remember every generation with its seed so you can reproduce it later
 - Import what ComfyUI already made: files in its output folder become library entries, with prompt, seed and model read from PNG files
@@ -80,6 +81,27 @@ comfy_generate(operation="model_3d", project="fox demo",
 
 The three templates need their model files installed first;
 `comfy_models(operation="download_template", template=...)` fetches them.
+
+### Colour for a grey picture
+
+Left: the input. Middle: what `colorize` returns. Right: what the edit model (FLUX.2 klein 4B)
+makes on its own from the same input.
+
+![Grey input, colorized result, and the model's own picture](docs/screenshots/colorize-before-after.jpg)
+
+The model's own picture looks good but is a redraw: in the second row it turned a rainy night
+into a dry day. `colorize` takes only the colour from it. The lightness of every pixel stays the
+input's, at the input's size, so the rain, the night and every shape are still there.
+
+```
+comfy_generate(operation="colorize",
+               image_input="C:/scans/grandma_1952.jpg",
+               prompt="her dress was dark green")
+```
+
+Both inputs here are pictures from this repo that were made grey and grainy for the test, so the
+real colours were known. It has not been tried on real old scans yet. The colours are a plausible
+guess, never a record of what was there.
 
 ### Dashboard
 
@@ -180,7 +202,7 @@ All three were run this way on 2026-12-20; `docs/TOOLS.md` lists the templates a
 
 | Tool | Ops |
 |------|-----|
-| `comfy_generate` | image, video, model_3d, upscale, inpaint, edit; picks a template when none is named |
+| `comfy_generate` | image, video, model_3d, upscale, inpaint, edit, colorize; picks a template when none is named |
 | `comfy_comic` | generate_panel, assemble_strip (two-pass hybrid, WS-first) |
 | `comfy_workflows` | list, get, validate, register, search, discover, templates, template_get |
 | `comfy_models` | list_installed, download, download_template, check_vram, health |

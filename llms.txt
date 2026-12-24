@@ -16,7 +16,7 @@ uv sync
 ```
 
 ## Key Tools
-- `comfy_generate` - image, video, model_3d, upscale, inpaint, edit; picks a template when none is named
+- `comfy_generate` - image, video, model_3d, upscale, inpaint, edit, colorize; picks a template when none is named
 - `comfy_workflows` - list, get, validate, register, search, discover, templates, template_get
 - `comfy_models` - list_installed, download, download_template, check_vram, health
 - `comfy_nodes` - status, mappings, resolve, install, install_git, ensure (custom nodes)

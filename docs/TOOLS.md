@@ -5,7 +5,7 @@ status cards.
 
 | Tool | Purpose |
 |------|---------|
-| `comfy_generate` | Make an image, video, 3D model, upscale, inpaint or edit |
+| `comfy_generate` | Make an image, video, 3D model, upscale, inpaint, edit or colorized photograph |
 | `comfy_workflows` | Local workflow depot and the official ComfyUI templates |
 | `comfy_models` | Installed models, downloads, VRAM, health |
 | `comfy_nodes` | Find and install missing custom nodes |
@@ -23,7 +23,15 @@ status cards.
 
 Generate images, video, upscales, and inpaints via curated ComfyUI workflows.
 
-**Operations:** image, video, model_3d, upscale, inpaint, edit
+**Operations:** image, video, model_3d, upscale, inpaint, edit, colorize
+
+`colorize` adds colour to a black and white photograph. `image_input` is the file path, `prompt` an
+optional note on colours you know ("her dress was dark green"). The edit model (FLUX.2 klein 4B)
+proposes a colour version, but on its own that picture redraws details. So only its colour is
+used: the lightness of every pixel stays the original's, at the original's size. The reply has
+`colorized`, `original` (a copy) and `model_picture` (the model's own picture, for comparison),
+all under `output/colorized/` or `output/`. The source file is never changed. The colours are a
+plausible guess, not a record. `workflow_id`, `size`, `negative_prompt` and `wait` are not used.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

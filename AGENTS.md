@@ -33,7 +33,7 @@
 
 | Tool | Ops | Notes |
 |------|-----|-------|
-| comfy_generate | image, video, upscale, inpaint, edit | Submits workflow JSON, polls result |
+| comfy_generate | image, video, model_3d, upscale, inpaint, edit, colorize | Submits workflow JSON, polls result |
 | comfy_workflows | list, get, validate, register | Curated workflow depot |
 | comfy_models | list_installed, download, check_vram, health | download = HF streaming, sha256 verify, Bearer auth (COMFYOPS_HF_TOKEN) |
 | comfy_library | recent, search, record, scan_outputs, import_outputs | SQLite generation history |

@@ -214,6 +214,12 @@ These three start from a picture you already have. Give the full path of the fil
 
 `comfy_generate(operation="edit", image_input="C:/pics/fox.png", prompt="night scene, full moon")`. Without a workflow id the server picks an image edit template; the verified one is `image_flux2_klein_image_edit_4b_distilled`, which the reference machine ran in 17 seconds. The depot also has `sd15-img2img`.
 
+
+**Colorize** adds colour to a black and white photograph.
+
+> "Colorize C:/scans/grandma_1952.jpg. Her dress was dark green."
+
+`comfy_generate(operation="colorize", image_input="C:/scans/grandma_1952.jpg", prompt="her dress was dark green")`. The photograph itself is kept: every face, shape and grain stays as it is, at its own size, and only colour is added. You get the colorized picture, a copy of the original and the model's own re-render for comparison. The colours are a plausible guess. If one is wrong, say what it should be and run it again. The dashboard has the same on its Colorize page, with a slider between before and after.
 **Inpaint** repaints part of a picture.
 
 > "Inpaint C:/pics/room.png: put a green armchair in the empty corner."

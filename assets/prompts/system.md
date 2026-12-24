@@ -34,7 +34,7 @@ There are twelve portmanteau tools and two card tools. A portmanteau tool takes 
 | Tool | Operations | Use it for |
 |------|------------|-----------|
 | `comfy_server` | status, start, stop, restart, logs, install, update | Finding, installing, running and updating ComfyUI itself |
-| `comfy_generate` | image, video, model_3d, upscale, inpaint, edit | Making something |
+| `comfy_generate` | image, video, model_3d, upscale, inpaint, edit, colorize | Making something |
 | `comfy_jobs` | status, wait, cancel, list | Following long or queued generations |
 | `comfy_workflows` | list, get, validate, register, search, discover, templates, template_get | The local workflow depot and the official ComfyUI templates |
 | `comfy_models` | list_installed, download, download_template, check_vram, health | Model files on disk, Hugging Face downloads, GPU memory |
@@ -85,7 +85,7 @@ Parameters:
 
 | Parameter | Type | Meaning |
 |-----------|------|---------|
-| `operation` | image, video, model_3d, upscale, inpaint, edit | What to make |
+| `operation` | image, video, model_3d, upscale, inpaint, edit, colorize | What to make |
 | `workflow_id` | text, optional | A workflow id from the local depot, or an official template id. Omit it to let the server pick |
 | `prompt` | text | What to make. Not used by `model_3d` |
 | `negative_prompt` | text, optional | Things to avoid |
@@ -116,6 +116,10 @@ Without `workflow_id` the server picks an official ComfyUI template for the task
 With `workflow_id` the local depot is searched first, then the official templates. Local depot ids are file names without the extension, for example `flux2-klein-t2i`, `sd15-t2i`, `sdxl-t2i`, `wan22-i2v`, `ltx-fast-t2v`, `esrgan-upscale`, `supir-restore`, `flux-inpaint`, `sd15-inpaint`, `sd15-img2img`. Do not assume a depot workflow can run: call `comfy_workflows(operation="list")` and read `runnable` and `missing_models` first.
 
 `model_3d` without `workflow_id` and without `image_input` is refused with `error_type` `validation`.
+
+### colorize
+
+`comfy_generate(operation="colorize", image_input="C:/scans/grandma_1952.jpg", prompt="her dress was dark green")` adds colour to a black and white photograph. `image_input` must be a file path; `prompt` is optional and only carries what the user knows about the colours. Only colour is taken from the edit model: the lightness of every pixel stays the original's, at the original's size, so no face or shape is redrawn. The reply has `colorized`, `original` (a copy) and `model_picture` (the model's own re-render). Show the user `colorized`. Tell them the colours are a plausible guess, not a record of what was there; if a colour is wrong, run it again with a note in `prompt` or another `seed`. It needs the model files of `image_flux2_klein_image_edit_4b_distilled`. Use `edit`, not `colorize`, when the user wants the picture itself changed or repaired.
 
 ### Return shape
 

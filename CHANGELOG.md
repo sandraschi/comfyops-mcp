@@ -11,6 +11,15 @@
   button that makes a first picture with a text-to-image workflow whose model files are present.
   When none has its files, the page names the missing files
 - Gallery: an entry without a known seed no longer shows a seed
+- **Colorize** (new): `comfy_generate(operation="colorize", image_input=<file path>)` adds colour
+  to a black and white photograph. Only colour is taken from the edit model (FLUX.2 klein 4B);
+  the lightness of every pixel stays the original's, at the original's size, so nothing is
+  redrawn. Writes the result, a copy of the original and the model's own picture. REST route
+  `/api/colorize`, and a Colorize page with a slider between before and after. Checked on test
+  pictures that were made grey; not yet on real old scans
+- Gallery: 3D models show as a tile and open in the 3D viewer; videos show a frame instead of a
+  black tile
+- Pillow 10.3 or newer is required
 
 ## 0.5.0 (2026-12-24) - Projects page with a 3D viewer
 

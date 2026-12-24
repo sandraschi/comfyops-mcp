@@ -14,7 +14,7 @@ the model files a template needs, and installs missing custom nodes.
 
 ```
 comfyops-mcp (FastMCP 3.4+, HTTP :11087 + stdio)
-  |-- comfy_generate     - image, video, 3D, upscale, inpaint, edit; VRAM guard
+  |-- comfy_generate     - image, video, 3D, upscale, inpaint, edit, colorize; VRAM guard
   |-- comfy_workflows    - curated workflow depot (34 JSONs) + official templates
   |-- comfy_models       - list installed models, HF downloads, VRAM, health
   |-- comfy_nodes        - missing custom nodes via ComfyUI-Manager
@@ -49,7 +49,10 @@ Three ways to run it:
 Full parameter tables: docs/TOOLS.md.
 
 ### comfy_generate
-Portmanteau with operations: image, video, model_3d, upscale, inpaint, edit.
+Portmanteau with operations: image, video, model_3d, upscale, inpaint, edit, colorize.
+colorize adds colour to a black and white photograph: image_input is a file path, prompt is an
+optional note on known colours. Only colour is taken from the edit model; lightness stays the
+original's at its own size, so nothing is redrawn. Files go to output/colorized/.
 Parameters: workflow_id (optional: a local workflow id or an official template
 id; omit to let the server pick an installed official template that fits),
 prompt, seconds (video length), seed (optional), size (optional),
@@ -177,6 +180,7 @@ show_generation_card (prompt, seed, workflow_id, outputs).
 | GET /api/gallery/{prompt_id}/related | crossconnects: same workflow/model generations |
 | GET /api/projects, POST /api/projects | projects with a cover picture; create {name, description} |
 | GET /api/library/import, POST /api/library/import | count the files in ComfyUI's output folder the library does not list; import them |
+| POST /api/colorize | colorize a photograph: {path} or {name, data (data: URL)}, optional hint and seed; returns colorized, original, model_picture |
 | GET /api/projects/unfiled | generations that are in no project |
 | GET /api/projects/{ref} | one project (id or name) as storyboard frames, oldest first |
 | POST /api/projects/{ref}/update, /delete | rename or describe; delete (generations and files are kept) |
