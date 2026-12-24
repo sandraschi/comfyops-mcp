@@ -5,6 +5,7 @@ import Dashboard from "@/pages/Dashboard";
 import Generate from "@/pages/Generate";
 import Gallery from "@/pages/Gallery";
 import Projects from "@/pages/Projects";
+import Colorize from "@/pages/Colorize";
 import Cast from "@/pages/Cast";
 import Gpu from "@/pages/Gpu";
 import Workflows from "@/pages/Workflows";
@@ -26,6 +27,8 @@ function PageContent({ page, onNavigate }: { page: Page; onNavigate: (p: string)
       return <Gallery onNavigate={onNavigate} />;
     case "projects":
       return <Projects onNavigate={onNavigate} />;
+    case "colorize":
+      return <Colorize />;
     case "cast":
       return <Cast />;
     case "gpu":

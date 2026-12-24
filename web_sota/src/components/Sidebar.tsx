@@ -4,6 +4,7 @@ import {
   Sparkles,
   Image,
   Clapperboard,
+  Palette,
   Workflow,
   Cpu,
   Compass,
@@ -20,6 +21,7 @@ export type Page =
   | "generate"
   | "gallery"
   | "projects"
+  | "colorize"
   | "cast"
   | "gpu"
   | "workflows"
@@ -39,6 +41,7 @@ const navItems: NavItem[] = [
   { id: "generate", label: "Generate", icon: Sparkles },
   { id: "gallery", label: "Gallery", icon: Image },
   { id: "projects", label: "Projects", icon: Clapperboard },
+  { id: "colorize", label: "Colorize", icon: Palette },
   { id: "cast", label: "Cast", icon: Users },
   { id: "gpu", label: "GPU", icon: Gauge },
   { id: "workflows", label: "Workflows", icon: Workflow },

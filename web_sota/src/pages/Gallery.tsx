@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   listGallery,
   deleteGenerations,
@@ -30,7 +30,15 @@ import {
   FileJson,
   FileSpreadsheet,
   ExternalLink,
+  Box,
 } from "lucide-react";
+
+// three.js is large; it is fetched only when someone opens a 3D model.
+const ModelViewer = lazy(() => import("@/components/ModelViewer"));
+
+function is3d(filename: string): boolean {
+  return /\.(glb|gltf)$/i.test(filename);
+}
 
 function isVideo(filename: string): boolean {
   return /\.(mp4|webm|mov|gif)$/i.test(filename);
@@ -498,10 +506,17 @@ export default function Gallery({ onNavigate }: { onNavigate: (page: string) => 
                   </div>
 
                   <div className="aspect-square bg-zinc-900 flex items-center justify-center relative overflow-hidden">
-                    {url ? (
+                    {url && out && is3d(out.filename) ? (
+                      <div className="flex flex-col items-center gap-2 px-3 text-center text-zinc-200">
+                        <Box className="w-12 h-12 text-amber-400" />
+                        <span className="text-sm">3D model</span>
+                        <span className="text-xs text-zinc-300 break-all">{out.filename}</span>
+                      </div>
+                    ) : url ? (
                       video ? (
                         <video
-                          src={url}
+                          // The fragment makes the browser draw a frame instead of a black tile.
+                          src={`${url}#t=0.1`}
                           className="w-full h-full object-cover"
                           muted
                           loop
@@ -634,7 +649,13 @@ export default function Gallery({ onNavigate }: { onNavigate: (page: string) => 
             </button>
           </div>
           {lightbox.item.outputs?.[0] &&
-            (isVideo(lightbox.item.outputs[0].filename) ? (
+            (is3d(lightbox.item.outputs[0].filename) ? (
+              <div className="h-[70vh] w-[min(90vw,60rem)]">
+                <Suspense fallback={<p className="text-zinc-200">Loading the 3D viewer...</p>}>
+                  <ModelViewer url={outputUrl(lightbox.item.outputs[0])} bytes={0} />
+                </Suspense>
+              </div>
+            ) : isVideo(lightbox.item.outputs[0].filename) ? (
               <video
                 src={outputUrl(lightbox.item.outputs[0])}
                 className="max-h-[80vh] max-w-full rounded-lg"
