@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-24) - Projects page with a 3D viewer
 
 - **Projects page** (new): every project as a card with its first picture; opened, it is a
   storyboard of its pictures, videos and 3D models in the order they were made, with prompt and
