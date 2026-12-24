@@ -212,6 +212,8 @@ When installed (setup.exe or .mcpb) the .env is read from
 | COMFYOPS_MANAGER_INSTALL_TIMEOUT | 600 | Seconds to wait for a node install |
 | COMFYOPS_OLLAMA_URL | http://127.0.0.1:11434 | Prompt refinement LLM |
 | COMFYOPS_LLM_MODEL | (varies) | Ollama model for prompt refinement |
+| COMFYOPS_LMSTUDIO_URL | http://127.0.0.1:1234 | LM Studio, read by comfy_gpu and the GPU page |
+| COMFYOPS_GEMINI_KEY | (none) | Key for comfy_cast pictures; GEMINI_API_KEY is used if this is unset. The Cast page stores it in .env |
 | PORT | 11087 (installed app: 11272) | Backend FastMCP/REST port |
 | COMFYOPS_FRONTEND_PORT | 11088 | Vite dev port |
 | MCP_TRANSPORT | (unset) | `stdio` forces stdio even when PORT is set |

@@ -12,5 +12,5 @@
     "nsis_glob": "dist/comfyops-mcp-*-setup.exe",
     "bridge_ok_text": "Connected",
     "uninstall_registry_filter": "*ComfyOps*",
-    "nav_must_include": ["Dashboard", "Generate", "Gallery", "Workflows", "Models", "Settings", "Help"]
+    "nav_must_include": ["Dashboard", "Generate", "Gallery", "Cast", "GPU", "Workflows", "Models", "Settings", "Help"]
 }
