@@ -181,7 +181,10 @@ All three were run this way on 2026-12-20; `docs/TOOLS.md` lists the templates a
 | `comfy_server` | status (find ComfyUI, version, update check), start, stop, restart, logs, install, update |
 | `comfy_projects` | create, list, get, update, delete; add and remove generations. Output files of each generation with paths |
 | `comfy_library` | recent, search, record |
+| `comfy_gpu` | status, release, restore: what is on the graphics card; unloads a model only after you say yes |
+| `comfy_cast` | list, get, brief, candidates, pick, budget: characters for animation, inside a spending limit you set |
 | `comfy_agentic_assist` | Multi-step via MCP sampling |
+| `show_comfyops_status_card`, `show_generation_card` | Status and result cards for clients that draw them |
 
 ## Community
 

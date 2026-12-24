@@ -16,11 +16,19 @@ uv sync
 ```
 
 ## Key Tools
-- `comfy_generate` — image, video, upscale, inpaint, edit
-- `comfy_workflows` — list, get, validate, register curated ComfyUI workflows
-- `comfy_models` — list_installed, check_vram, health
-- `comfy_library` — recent, search, record generations
-- `comfy_agentic_assist` — SEP-1577 multi-step generation planning
+- `comfy_generate` - image, video, model_3d, upscale, inpaint, edit; picks a template when none is named
+- `comfy_workflows` - list, get, validate, register, search, discover, templates, template_get
+- `comfy_models` - list_installed, download, download_template, check_vram, health
+- `comfy_nodes` - status, mappings, resolve, install, install_git, ensure (custom nodes)
+- `comfy_jobs` - status, wait, cancel, list (async generations)
+- `comfy_server` - status, start, stop, restart, logs, install, update (ComfyUI itself)
+- `comfy_projects` - create, list, get, update, delete, add, remove
+- `comfy_library` - recent, search, record generations
+- `comfy_comic` - generate_panel, assemble_strip
+- `comfy_gpu` - status, release, restore (graphics card; release only on request)
+- `comfy_cast` - list, get, brief, candidates, pick, budget (characters; candidates cost money)
+- `comfy_agentic_assist` - SEP-1577 multi-step generation planning
+- `show_comfyops_status_card`, `show_generation_card` - Prefab cards
 
 ## Ports
 - 11086 ComfyUI sidecar

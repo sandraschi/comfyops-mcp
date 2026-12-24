@@ -124,6 +124,23 @@ A project is a name, a description and the generations filed under it; it owns
 no files, and deleting it deletes no generation and no file. MCP only: no REST
 routes, not in the dashboard.
 
+### comfy_gpu
+Portmanteau with operations: status, release, restore. `status` reports the
+card (total, used, free GB) and the models Ollama, LM Studio and ComfyUI hold
+on it; programs=True also lists every program using the card. `release`
+unloads one model (source + model_id from status) and needs confirm=True,
+given only after the person agreed to unloading that model. `restore` loads it
+again. Never call release on your own initiative.
+
+### comfy_cast
+Portmanteau with operations: list, get, brief, candidates, pick, budget.
+`brief` stores a character (slug, name, about, variants [{id, title, look}],
+size 1K/2K/4K). `candidates` buys one picture per variant from Nano Banana 3
+(about 5 cents per 2K picture; `only` limits it to some variants) and writes
+contact.jpg, the whole round on one sheet. `pick` records the chosen variant.
+`budget` shows limit, spent and left. The limit starts at $0 and is set only by
+a person on the dashboard's Cast page; a call that would pass it is refused.
+
 ### comfy_agentic_assist
 Takes a natural language goal, uses ctx.sample() to plan generation.
 Requires a host that supports MCP sampling.
@@ -153,6 +170,14 @@ show_generation_card (prompt, seed, workflow_id, outputs).
 | POST /api/gallery/delete | batch delete {prompt_ids: []} - records only, files kept |
 | GET /api/gallery/export?format=csv\|json | export the filtered set (CSV = attachment) |
 | GET /api/gallery/{prompt_id}/related | crossconnects: same workflow/model generations |
+| GET /api/gpu | card use and loaded models (?programs=1 adds every program on the card) |
+| POST /api/gpu/release, /restore | unload models {items, confirm: true}; load one again {source, id} |
+| POST /api/gpu/load | load a picture model {workflow_id} and keep it on the card |
+| GET /api/spend, POST /api/spend/limit | spending so far; set the limit {usd} |
+| GET /api/spend/key, POST /api/spend/key | check the Gemini key with a free call; store it {key} |
+| GET /api/cast, GET /api/cast/{slug} | characters; one character with its rounds |
+| POST /api/cast/{slug}/candidates, /pick | buy a round of pictures (answers at once); record the pick |
+| GET /api/cast/{slug}/file/{name} | serve a character picture |
 
 ## VRAM Management
 
