@@ -288,7 +288,7 @@ Artifacts persist to disk (`data/artifacts/comics/`) - zero base64 in JSON-RPC.
 
 Browse and record generations.
 
-**Operations:** recent, search, record
+**Operations:** recent, search, record, scan_outputs, import_outputs
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -304,6 +304,12 @@ Browse and record generations.
 
 `comfy_generate` records its own results; `record` is for generations made some other way.
 `search` matches the query anywhere in the prompt.
+
+`scan_outputs` counts the media files in ComfyUI's output folder that the library does not list.
+`import_outputs` adds one entry per such file, with workflow id `imported`. Prompt, seed and model
+are read from the graph ComfyUI stores in PNG files; videos, 3D files, audio and JPEG come in with
+file name and date only. No file is moved or changed, and a second import adds nothing twice. The
+dashboard offers the same import on the Gallery and Projects pages (`/api/library/import`).
 
 ## comfy_projects
 

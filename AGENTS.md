@@ -36,7 +36,7 @@
 | comfy_generate | image, video, upscale, inpaint, edit | Submits workflow JSON, polls result |
 | comfy_workflows | list, get, validate, register | Curated workflow depot |
 | comfy_models | list_installed, download, check_vram, health | download = HF streaming, sha256 verify, Bearer auth (COMFYOPS_HF_TOKEN) |
-| comfy_library | recent, search, record | SQLite generation history |
+| comfy_library | recent, search, record, scan_outputs, import_outputs | SQLite generation history |
 | comfy_gpu | status, release, restore | release needs the exact id and confirm=true |
 | comfy_cast | list, get, brief, candidates, pick, budget | Nano Banana 3, inside the spending limit |
 | comfy_agentic_assist | — | SEP-1577 sampling for multi-step gen |

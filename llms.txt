@@ -23,7 +23,7 @@ uv sync
 - `comfy_jobs` - status, wait, cancel, list (async generations)
 - `comfy_server` - status, start, stop, restart, logs, install, update (ComfyUI itself)
 - `comfy_projects` - create, list, get, update, delete, add, remove
-- `comfy_library` - recent, search, record generations
+- `comfy_library` - recent, search, record generations; scan_outputs, import_outputs bring in files ComfyUI made on its own
 - `comfy_comic` - generate_panel, assemble_strip
 - `comfy_gpu` - status, release, restore (graphics card; release only on request)
 - `comfy_cast` - list, get, brief, candidates, pick, budget (characters; candidates cost money)

@@ -24,6 +24,8 @@ Wraps ComfyUI so you can generate images, video, and upscales from a prompt — 
 - Inpaint and edit (SD1.5 inpaint/img2img; FLUX fill curated)
 - Browse and catalog workflows from the community
 - Remember every generation with its seed so you can reproduce it later
+- Import what ComfyUI already made: files in its output folder become library entries, with prompt, seed and model read from PNG files
+- Start from an empty library: Gallery and Projects show the state of ComfyUI, the import, and one button for a first picture
 - Keep one piece of work together as a project: its pictures, videos and 3D models as a storyboard, with a 3D viewer in the browser (Projects page)
 - Show what is on the graphics card, and hand it over when you say so (GPU page)
 - Design characters for animation with Nano Banana 3, inside a spending limit you set (Cast page)

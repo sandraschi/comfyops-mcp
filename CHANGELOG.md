@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Import from ComfyUI's output folder** (new): files ComfyUI made on its own become library
+  entries. Prompt, seed and model are read from the graph stored in PNG files; videos, 3D files,
+  audio and JPEG come in with file name and date only. No file is moved or changed, and a second
+  import adds nothing twice. `comfy_library` operations `scan_outputs` and `import_outputs`,
+  REST route `/api/library/import`, and a button on the Gallery and Projects pages
+- **Empty library** (new): Gallery and Projects show the state of ComfyUI, the import, and one
+  button that makes a first picture with a text-to-image workflow whose model files are present.
+  When none has its files, the page names the missing files
+- Gallery: an entry without a known seed no longer shows a seed
+
 ## 0.5.0 (2026-12-24) - Projects page with a 3D viewer
 
 - **Projects page** (new): every project as a card with its first picture; opened, it is a

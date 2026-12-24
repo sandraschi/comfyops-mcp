@@ -338,6 +338,8 @@ This is also how you recover a seed: "what seed did the lighthouse picture use?"
 
 `comfy_library(operation="record", ...)` writes an entry by hand. You rarely need it, because the generation tools record on their own. It is there for a result made outside these tools that you want in the history.
 
+`comfy_library(operation="import_outputs")` brings in everything ComfyUI made on its own: each picture, video or 3D file in its output folder that the library does not list becomes an entry. For PNG files the prompt, seed and model are read from the file. Other files come in with file name and date only. `scan_outputs` tells you first how many files that would be. The dashboard has the same import as a button on the Gallery and Projects pages.
+
 For a nicer summary of one result ask "show that as a card": `show_generation_card(prompt=..., seed=..., workflow_id=..., outputs=[...])`.
 
 The dashboard's gallery page shows the same library for people: sorting, filtering by workflow or date, exporting the list as CSV or JSON, and deleting records in batches. Deleting there removes records only; the files stay on disk. Those gallery actions are in the dashboard, not in the assistant's tools.

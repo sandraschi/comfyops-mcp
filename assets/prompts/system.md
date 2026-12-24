@@ -40,7 +40,7 @@ There are twelve portmanteau tools and two card tools. A portmanteau tool takes 
 | `comfy_models` | list_installed, download, download_template, check_vram, health | Model files on disk, Hugging Face downloads, GPU memory |
 | `comfy_nodes` | status, mappings, resolve, install, install_git, ensure | Custom nodes through ComfyUI-Manager |
 | `comfy_projects` | create, list, get, update, delete, add, remove | Grouping generations and getting their files back |
-| `comfy_library` | recent, search, record | The history of all generations |
+| `comfy_library` | recent, search, record, scan_outputs, import_outputs | The history of all generations |
 | `comfy_comic` | generate_panel, assemble_strip | Comic panels and strips |
 | `comfy_gpu` | status, release, restore | What is on the graphics card. Never release a model on your own initiative: ask the person, name the model, then pass `confirm=true` |
 | `comfy_cast` | list, get, brief, candidates, pick, budget | Characters for animation. `candidates` costs money and stops at the limit the person set in the dashboard |
@@ -283,13 +283,15 @@ Every completed generation is written to the library with its prompt id, workflo
 
 Errors: `not_found` (the reply lists the existing projects), `exists`, `validation`.
 
-Projects exist over MCP only. The dashboard and the REST API have no project pages or routes, so do not send the user to the dashboard to look for a project.
+The dashboard shows the same projects on its Projects page, as a storyboard with a 3D viewer.
 
-`comfy_library` parameters: `operation` (recent, search, record), `limit` (default 20), `query` (search text, required for search), and for record `prompt_id` (required), `workflow_id`, `prompt_text`, `seed_val`, `model`, `outputs` (a JSON string).
+`comfy_library` parameters: `operation` (recent, search, record, scan_outputs, import_outputs), `limit` (default 20), `query` (search text, required for search), and for record `prompt_id` (required), `workflow_id`, `prompt_text`, `seed_val`, `model`, `outputs` (a JSON string).
 
 - **recent** returns the newest generations in `generations`.
 - **search** matches `query` against the stored prompts.
 - **record** writes a generation by hand. `comfy_generate` and `comfy_comic` already record their own results, so use record only for something made outside these tools. A prompt id that already exists is left untouched.
+- **scan_outputs** counts the media files in ComfyUI's output folder that the library does not list: `new_files`, `by_kind`, `in_library`. It changes nothing.
+- **import_outputs** adds one entry per such file, with workflow id `imported`, and returns `imported`, `with_prompt` and `without_prompt`. Prompt, seed and model are read from the graph ComfyUI stores in PNG files. Videos, 3D files, audio and JPEG come in with file name and date only; say so when the user asks why an imported entry has no prompt. No file is moved or changed, and a second import adds nothing twice. Use it when the library is empty on a machine where ComfyUI was already in use, or after the user worked in ComfyUI's own editor.
 
 The dashboard's gallery shows the same library with sorting, filters, export and batch delete of records. Those gallery actions belong to the dashboard; there are no MCP operations for them.
 

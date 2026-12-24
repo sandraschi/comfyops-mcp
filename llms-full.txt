@@ -115,7 +115,11 @@ under data/artifacts/comics/. Style presets: vintage_pulp,
 modern_graphic_novel, ligne_claire. Layouts: horizontal_strip, grid_2x2.
 
 ### comfy_library
-Portmanteau with operations: recent, search, record.
+Portmanteau with operations: recent, search, record, scan_outputs, import_outputs.
+scan_outputs counts the media files in ComfyUI's output folder that the library does not list;
+import_outputs adds one entry per such file (workflow_id "imported"). Prompt, seed and model are
+read from the graph ComfyUI stores in PNG files; other file types come in with file name and
+date only. No file is moved or changed, and a second import adds nothing twice.
 Uses SQLite3 at data/library.sqlite3. comfy_generate records its own results.
 
 ### comfy_projects
@@ -172,6 +176,7 @@ show_generation_card (prompt, seed, workflow_id, outputs).
 | GET /api/gallery/export?format=csv\|json | export the filtered set (CSV = attachment) |
 | GET /api/gallery/{prompt_id}/related | crossconnects: same workflow/model generations |
 | GET /api/projects, POST /api/projects | projects with a cover picture; create {name, description} |
+| GET /api/library/import, POST /api/library/import | count the files in ComfyUI's output folder the library does not list; import them |
 | GET /api/projects/unfiled | generations that are in no project |
 | GET /api/projects/{ref} | one project (id or name) as storyboard frames, oldest first |
 | POST /api/projects/{ref}/update, /delete | rename or describe; delete (generations and files are kept) |
