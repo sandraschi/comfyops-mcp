@@ -8,7 +8,7 @@ requires-python = ">=3.11"
 dependencies = [
     "fastmcp>=3.4.4,<4",
     "httpx>=0.27.0",
-    "pillow>=10.0.0",
+    "pillow>=10.3.0",
     "prefab-ui>=0.14.0",
     "python-dotenv>=1.2.2",
     "starlette>=0.37.0",

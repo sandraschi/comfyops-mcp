@@ -118,6 +118,7 @@ def _run_http(port: int):
 
     from comfyops_mcp import rest_api as _rest
     from comfyops_mcp import rest_server as _rest_srv
+    from comfyops_mcp.rest_colorize import ROUTES as _colorize_routes
     from comfyops_mcp.rest_import import ROUTES as _import_routes
     from comfyops_mcp.rest_projects import ROUTES as _project_routes
     from comfyops_mcp.rest_studio import ROUTES as _studio_routes
@@ -154,6 +155,7 @@ def _run_http(port: int):
             *_studio_routes,
             *_project_routes,
             *_import_routes,
+            *_colorize_routes,
             Route("/health", endpoint=health),
             Mount("/", app=mcp.http_app()),
         ],

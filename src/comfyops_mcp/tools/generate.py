@@ -68,8 +68,9 @@ def register_tools(mcp: FastMCP):
     @mcp.tool(annotations={"readonly": False})
     async def comfy_generate(
         operation: Annotated[
-            Literal["image", "video", "model_3d", "upscale", "inpaint", "edit"],
-            "What to make. model_3d turns one image into a 3D model file (GLB).",
+            Literal["image", "video", "model_3d", "upscale", "inpaint", "edit", "colorize"],
+            "What to make. model_3d turns one image into a 3D model file (GLB). colorize adds colour to a "
+            "black and white photograph given as a file path in image_input.",
         ],
         workflow_id: Annotated[
             str | None,
@@ -112,6 +113,14 @@ def register_tools(mcp: FastMCP):
                            prompt="", image_input="<base64>")
             comfy_generate(operation="video", prompt="waves at dusk", seconds=3, wait=False)
             comfy_generate(operation="model_3d", image_input="C:/pics/chair.png", wait=False)
+            comfy_generate(operation="colorize", image_input="C:/scans/grandma_1952.jpg",
+                           prompt="her dress was dark green")
+
+        colorize takes a file path in image_input and, optionally, what is known
+        about the colours in prompt. It keeps the photograph's own lightness at
+        its own size and adds only colour, so no shape or face is redrawn. It
+        returns "colorized", "original" (a copy) and "model_picture" (the edit
+        model's own re-render, for comparison). The colours are a guess.
 
         Without workflow_id the server picks the most used official template
         for the task (text or image input decides between text-to-X and
@@ -130,6 +139,12 @@ def register_tools(mcp: FastMCP):
                     "error_type": "not_found",
                     "suggestions": [f"comfy_projects(operation='create', name='{project}')"],
                 }
+
+        if operation == "colorize":
+            from comfyops_mcp.colorize import colorize
+
+            result = await colorize(image_input or "", hint=prompt, seed=seed, project_id=project_id)
+            return {"success": result.pop("ok"), "workflow_id": "colorize", **result}
 
         boot = await ensure_comfyui_running()
         if not boot.get("ok"):
