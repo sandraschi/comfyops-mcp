@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Projects page** (new): every project as a card with its first picture; opened, it is a
+  storyboard of its pictures, videos and 3D models in the order they were made, with prompt and
+  seed. Create, rename and delete projects, add generations from the library, take them out
+- **3D viewer** in the browser for GLB files: drag to turn, wheel to zoom, turntable. three.js,
+  fetched only when a model is opened
+- New REST routes under `/api/projects`
+- README: real screenshots of the dashboard, the Projects page and the ComfyUI node editor
+
 ## 0.4.0 (2026-12-24) - GPU page, Cast page, a demo in the README
 
 - **GPU page** and **comfy_gpu** (new): see which models Ollama, LM Studio and ComfyUI hold on

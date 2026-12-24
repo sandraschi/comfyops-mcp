@@ -54,6 +54,9 @@ export default function ModelViewer({ url, bytes }: { url: string; bytes: number
     const renderer = new WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    // setSize(.., false) sizes only the drawing buffer; the element itself must fill the box.
+    renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
     box.appendChild(renderer.domElement);
 
     const scene = new Scene();
@@ -155,7 +158,7 @@ export default function ModelViewer({ url, bytes }: { url: string; bytes: number
   }, [turning]);
 
   return (
-    <div data-testid="model-viewer" className="relative h-full w-full">
+    <div data-testid="model-viewer" className="relative h-full w-full overflow-hidden">
       <div ref={holder} className="h-full w-full cursor-grab active:cursor-grabbing" />
       {!loaded && !error && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3">

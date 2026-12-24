@@ -24,6 +24,7 @@ Wraps ComfyUI so you can generate images, video, and upscales from a prompt — 
 - Inpaint and edit (SD1.5 inpaint/img2img; FLUX fill curated)
 - Browse and catalog workflows from the community
 - Remember every generation with its seed so you can reproduce it later
+- Keep one piece of work together as a project: its pictures, videos and 3D models as a storyboard, with a 3D viewer in the browser (Projects page)
 - Show what is on the graphics card, and hand it over when you say so (GPU page)
 - Design characters for animation with Nano Banana 3, inside a spending limit you set (Cast page)
 
@@ -82,9 +83,14 @@ The three templates need their model files installed first;
 
 | ComfyUI Node Editor (what we wrap) | comfyops Dashboard (what you see) |
 |------------------------------------|-----------------------------------|
-| ![ComfyUI](docs/screenshots/comfyui-node-editor.png) | ![Dashboard](docs/screenshots/dashboard.png) |
+| ![ComfyUI](docs/screenshots/comfyui-node-editor.jpg) | ![Dashboard](docs/screenshots/dashboard.jpg) |
 
-> Screenshots pending — run `just screenshots` once the dashboard is live.
+The fox project above on the Projects page: the picture, the video and the 3D model, which
+turns in the browser.
+
+![Projects page showing the fox project as a storyboard](docs/screenshots/projects-storyboard.jpg)
+
+> Screenshots taken from the running dashboard and ComfyUI 0.46.0 on 2026-12-24.
 
 ## What You Can Do
 

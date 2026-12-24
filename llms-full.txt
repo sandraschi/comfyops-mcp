@@ -121,8 +121,9 @@ Uses SQLite3 at data/library.sqlite3. comfy_generate records its own results.
 ### comfy_projects
 Portmanteau with operations: create, list, get, update, delete, add, remove.
 A project is a name, a description and the generations filed under it; it owns
-no files, and deleting it deletes no generation and no file. MCP only: no REST
-routes, not in the dashboard.
+no files, and deleting it deletes no generation and no file. The dashboard's
+Projects page shows a project as a storyboard (oldest first) with a 3D viewer
+for GLB files; it shows only files in ComfyUI's output folder still on disk.
 
 ### comfy_gpu
 Portmanteau with operations: status, release, restore. `status` reports the
@@ -170,6 +171,11 @@ show_generation_card (prompt, seed, workflow_id, outputs).
 | POST /api/gallery/delete | batch delete {prompt_ids: []} - records only, files kept |
 | GET /api/gallery/export?format=csv\|json | export the filtered set (CSV = attachment) |
 | GET /api/gallery/{prompt_id}/related | crossconnects: same workflow/model generations |
+| GET /api/projects, POST /api/projects | projects with a cover picture; create {name, description} |
+| GET /api/projects/unfiled | generations that are in no project |
+| GET /api/projects/{ref} | one project (id or name) as storyboard frames, oldest first |
+| POST /api/projects/{ref}/update, /delete | rename or describe; delete (generations and files are kept) |
+| POST /api/projects/{ref}/add, /remove | file a generation {job_id} under the project; take it out |
 | GET /api/gpu | card use and loaded models (?programs=1 adds every program on the card) |
 | POST /api/gpu/release, /restore | unload models {items, confirm: true}; load one again {source, id} |
 | POST /api/gpu/load | load a picture model {workflow_id} and keep it on the card |

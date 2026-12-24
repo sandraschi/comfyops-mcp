@@ -336,8 +336,9 @@ A project is a name, a description and the generations filed under it. It owns n
 Names are unique whatever the case; a name made only of digits is refused because it would be
 read as an id. Errors: `not_found` (lists existing projects), `exists`, `validation`.
 
-Projects live in `data/library.sqlite3` next to the generations. MCP only: the REST API and
-the dashboard have no project routes.
+Projects live in `data/library.sqlite3` next to the generations. The dashboard's Projects page
+shows each project as a storyboard, in the order things were made, with a 3D viewer for models;
+it uses the `/api/projects` routes (list, create, get, update, delete, add, remove, unfiled).
 
 ## comfy_gpu
 
