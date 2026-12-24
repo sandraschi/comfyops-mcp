@@ -15,7 +15,7 @@ _START_TIME = _time.time()
 mcp = FastMCP(
     "comfyops-mcp",
     instructions="Local generative AI engine - image, video, upscale, inpaint via ComfyUI",
-    version="0.3.0",
+    version="0.4.0",
 )
 
 
@@ -93,7 +93,7 @@ def _run_http(port: int):
             {
                 "status": "ok",
                 "server": "comfyops-mcp",
-                "version": "0.3.0",
+                "version": "0.4.0",
                 "uptime_seconds": int(_time.time() - _START_TIME),
                 "tool_count": len(await _tool_names()),
                 "providers": {"comfyui": comfy},
@@ -107,7 +107,7 @@ def _run_http(port: int):
             {
                 "status": "ok",
                 "server": "comfyops-mcp",
-                "version": "0.3.0",
+                "version": "0.4.0",
                 "uptime_seconds": int(_time.time() - _START_TIME),
                 "tool_count": len(tool_names),
                 "tools": tool_names,
