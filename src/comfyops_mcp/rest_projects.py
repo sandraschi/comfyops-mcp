@@ -15,19 +15,8 @@ from starlette.routing import Route
 
 from comfyops_mcp import config as _cfg
 from comfyops_mcp import projects as _prj
+from comfyops_mcp.library_import import kind_of as _kind
 from comfyops_mcp.rest_server import _body
-
-_KINDS = {
-    "image": {".png", ".jpg", ".jpeg", ".webp", ".gif"},
-    "video": {".mp4", ".webm", ".mov"},
-    "model": {".glb", ".gltf"},
-    "audio": {".mp3", ".wav", ".flac", ".ogg"},
-}
-
-
-def _kind(filename: str) -> str:
-    suffix = Path(filename).suffix.lower()
-    return next((kind for kind, suffixes in _KINDS.items() if suffix in suffixes), "file")
 
 
 def _shown_files(outputs: list) -> list[dict]:

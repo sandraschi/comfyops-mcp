@@ -69,7 +69,9 @@ def record_generation(
 def register_tools(mcp: FastMCP):
     @mcp.tool(annotations={"readonly": True})
     async def comfy_library(
-        operation: Annotated[Literal["recent", "search", "record"], "Operation to perform."],
+        operation: Annotated[
+            Literal["recent", "search", "record", "scan_outputs", "import_outputs"], "Operation to perform."
+        ],
         limit: Annotated[int | None, "Max results."] = 20,
         query: Annotated[str | None, "Search text."] = None,
         prompt_id: Annotated[str | None, "Prompt ID for record."] = None,
@@ -79,16 +81,34 @@ def register_tools(mcp: FastMCP):
         model: Annotated[str | None, "Model for record."] = None,
         outputs: Annotated[str | None, "JSON outputs for record."] = None,
     ) -> dict:
-        """Browse past generations and record new ones.
+        """Browse past generations, record new ones, and import files ComfyUI made on its own.
+
+        scan_outputs counts the files in ComfyUI's output folder that the library does not
+        know. import_outputs adds one entry per such file: prompt, seed and model are read
+        from PNG files; other file types come in with file name and date only. No file is
+        moved or changed, and a second import adds nothing twice.
 
         ## Return Format
         {"success": bool, "generations": [...], "message": str}
+        scan_outputs: {"success": bool, "new_files": int, "by_kind": {...}, "in_library": int}
+        import_outputs: {"success": bool, "imported": int, "with_prompt": int, "without_prompt": int}
 
         ## Examples
             comfy_library(operation="recent", limit=10)
             comfy_library(operation="search", query="cat surfing")
+            comfy_library(operation="scan_outputs")
+            comfy_library(operation="import_outputs")
         """
         _init_db()
+
+        if operation in ("scan_outputs", "import_outputs"):
+            import asyncio
+
+            from comfyops_mcp import library_import
+
+            job = library_import.scan if operation == "scan_outputs" else library_import.run
+            result = await asyncio.to_thread(job)
+            return {"success": result.pop("ok"), **result}
 
         if operation == "recent":
             with sqlite3.connect(str(_db_path())) as conn:
