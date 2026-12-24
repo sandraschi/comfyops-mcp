@@ -3,6 +3,51 @@
 Running record of installer and bundle builds: what was built, what failed, how it was fixed.
 Newest entry first.
 
+## 0.5.0 - 2026-12-24 - Projects page with a 3D viewer
+
+Built with `native/build.ps1` under Windows PowerShell 5.1 and `scripts/mcpb-pack.ps1`.
+
+| Artifact | Size | Notes |
+|---|---|---|
+| `comfyops-mcp-0.5.0-setup.exe` | 41.4 MB | Tauri 2 NSIS, current-user install |
+| `comfyops-mcp-0.5.0.mcpb` | 161 KB | 14 tools, 34 workflows, 153 prompt examples |
+
+### Pitfalls audit, changes since 0.4.0 only
+
+New code: `rest_projects.py`, the Projects page, `ModelViewer.tsx` (three.js, a separate 588 KB
+chunk fetched when a model is opened). The page calls the backend only through `API_BASE`;
+pictures, videos and GLB files come from `/api/output/` on the address the CSP already allows for
+`connect-src`, `img-src` and `media-src`. No new Python dependency. Other sections unchanged.
+
+### Failures and fixes
+
+1. **First smoke run failed one phase, and the cause was the desktop, not the app.** Another
+   session ran the mujoco-mcp installer smoke test at the same time (about 06:06 to 06:09). The
+   page screenshots of this run show the Mujoco MCP window, so two of them were identical and the
+   nav phase failed; the other ten "ok" pages of that run prove nothing either. The two sessions
+   agreed on screen time by message and the run was repeated alone. Lesson: one desktop, one smoke
+   test at a time; the smoke test has no lock against a second one.
+2. The 5.1 failure recorded under 0.4.0 is fixed: this build ran end to end under
+   `powershell.exe`.
+
+### Verification
+
+- Installer smoke test (`scripts/cua-smoke.py` v18), second run, alone on the desktop: 12 of 12
+  phases. All 11 sidebar pages opened, no two screenshots identical, the Projects screenshot
+  shows the page in the installed app (empty state), the backend logged 67 requests, uninstall
+  left no folder.
+- Bundle: clean unpacked copy answered over stdio as 0.5.0 with 14 tools.
+- Frozen backend smoke inside the build: 14 tools, 34 workflows.
+- 261 tests pass; ruff, `tsc -b`, `biome ci src/` clean.
+- In a browser against the real fox project (dev build, private backend with a copy of the
+  library): storyboard, video, the 48 MB GLB with textures in the viewer, add, remove, create,
+  rename, delete.
+
+### Not tested in the installed app
+
+- A project with content: the installed copy starts with an empty library, so the storyboard and
+  the 3D viewer were exercised only in the browser build, not inside the WebView.
+
 ## 0.4.0 - 2026-12-24 - GPU and Cast pages
 
 Built with `native/build.ps1` (installer, under PowerShell 7) and `scripts/mcpb-pack.ps1` (bundle).
