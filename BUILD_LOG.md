@@ -27,8 +27,10 @@ built-in font, so no font file has to ship. Sections A, C, D, F to J are unchang
 1. **`native/build.ps1` stops at step 2 under Windows PowerShell 5.1.** With
    `$ErrorActionPreference = 'Stop'`, `taskkill ... 2>&1 | Out-Null` turns taskkill's "process not
    found" line into a terminating error when no leftover backend is running. PowerShell 7 does not.
-   Worked around by running the script with `pwsh.exe`; the script and the `just build-native`
-   recipe (which calls `powershell.exe`) are not fixed yet.
+   The 0.4.0 installer was built by running the script with `pwsh.exe`. Fixed afterwards: the
+   three quiet native calls go through `Invoke-Quiet`, which relaxes the preference for that one
+   call. Checked under 5.1 and 7 with the function taken from the script; a full build under 5.1
+   has not been run since, so steps 2 to 4 are unproven there.
 2. **The bundle's pollution check refused `.bak` files in `mcpb\`.** They were my own timestamped
    backups from the version bump. Removed after the bump was committed; the pack then passed.
 

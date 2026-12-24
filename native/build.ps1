@@ -27,9 +27,18 @@ if ($conf.app.security.csp -notmatch [regex]::Escape($ApiBase)) { throw "tauri.c
 
 Write-Host "=== $RepoName $Version installer build (backend port $NativePort) ===" -ForegroundColor Cyan
 
+function Invoke-Quiet {
+    # Run a native command and discard its output. Windows PowerShell 5.1 turns a redirected
+    # stderr line into a terminating error under 'Stop' (taskkill's "process not found" ended
+    # the 0.4.0 build), so the preference is relaxed for this one call. $LASTEXITCODE is kept.
+    param([Parameter(Mandatory)][scriptblock]$Command)
+    $ErrorActionPreference = 'Continue'
+    & $Command 2>&1 | Out-Null
+}
+
 function Stop-BackendLeftovers {
     # Only our own image name, never a blind kill by port.
-    & taskkill.exe /F /T /IM $BackendExeName 2>&1 | Out-Null
+    Invoke-Quiet { & taskkill.exe /F /T /IM $BackendExeName }
 }
 
 # --- 1. Dashboard, with the installed app's backend address baked in -------------------
@@ -108,7 +117,7 @@ try {
     Write-Host "   OK  $backendMb MB, $($health.tool_count) tools, $(@($flows.workflows).Count) workflows, answered on $smokePort" -ForegroundColor Green
 } finally {
     # /T: a onefile exe is a bootloader plus the real server as its child.
-    if ($smokeProc -and -not $smokeProc.HasExited) { & taskkill.exe /F /T /PID $smokeProc.Id 2>&1 | Out-Null }
+    if ($smokeProc -and -not $smokeProc.HasExited) { Invoke-Quiet { & taskkill.exe /F /T /PID $smokeProc.Id } }
     foreach ($key in $savedEnv.Keys) {
         if ($null -eq $savedEnv[$key]) { Remove-Item "Env:\$key" -ErrorAction SilentlyContinue } else { Set-Item "Env:\$key" $savedEnv[$key] }
     }
@@ -131,7 +140,7 @@ $nsisDir = Join-Path $PSScriptRoot 'target\release\bundle\nsis'
 Remove-Item (Join-Path $nsisDir '*-setup.exe') -Force -ErrorAction SilentlyContinue
 Push-Location $PSScriptRoot
 try {
-    & cargo tauri --version 2>&1 | Out-Null
+    Invoke-Quiet { & cargo tauri --version }
     if ($LASTEXITCODE -eq 0) { & cargo tauri build --bundles nsis } else { & npx --yes '@tauri-apps/cli@^2' build --bundles nsis }
     if ($LASTEXITCODE -ne 0) { throw "Tauri build failed with exit code $LASTEXITCODE" }
 } finally {
