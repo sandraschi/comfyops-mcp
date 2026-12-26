@@ -50,7 +50,8 @@ Full parameter tables: docs/TOOLS.md.
 
 ### comfy_generate
 Portmanteau with operations: image, video, model_3d, upscale, inpaint, edit, colorize.
-colorize adds colour to a black and white photograph: image_input is a file path, prompt is an
+colorize adds colour to a black and white photograph: image_input is a file path or
+immich:<asset id> (fetched through immich-mcp's web backend, COMFYOPS_IMMICH_MCP_URL), prompt is an
 optional note on known colours. Only colour is taken from the edit model; lightness stays the
 original's at its own size, so nothing is redrawn. Files go to output/colorized/.
 Parameters: workflow_id (optional: a local workflow id or an official template
@@ -180,7 +181,11 @@ show_generation_card (prompt, seed, workflow_id, outputs).
 | GET /api/gallery/{prompt_id}/related | crossconnects: same workflow/model generations |
 | GET /api/projects, POST /api/projects | projects with a cover picture; create {name, description} |
 | GET /api/library/import, POST /api/library/import | count the files in ComfyUI's output folder the library does not list; import them |
-| POST /api/colorize | colorize a photograph: {path} or {name, data (data: URL)}, optional hint and seed; returns colorized, original, model_picture |
+| POST /api/colorize | colorize a photograph: {path}, {name, data (data: URL)} or {immich_asset_id, immich_filename}, optional hint and seed; returns colorized, original, model_picture |
+| GET /api/immich/status | whether immich-mcp answers and has an Immich key |
+| GET /api/immich/search?q= | photographs in Immich matching a description (id, filename, date) |
+| GET /api/immich/thumbnail/{asset_id} | the small preview of one Immich photograph |
+| POST /api/immich/upload | {rel}: add one colorized result (a path below output/colorized) to the Immich album "Colorized" as a new picture |
 | GET /api/projects/unfiled | generations that are in no project |
 | GET /api/projects/{ref} | one project (id or name) as storyboard frames, oldest first |
 | POST /api/projects/{ref}/update, /delete | rename or describe; delete (generations and files are kept) |

@@ -22,7 +22,7 @@ Wraps ComfyUI so you can generate images, video, and upscales from a prompt — 
 - Turn text or photos into short videos — curated (Wan 2.1/2.2, Hunyuan, LTX, Mochi, Cosmos) — not yet end-to-end verified
 - Upscale / restore old images — curated (ESRGAN, SUPIR) — not yet end-to-end verified
 - Inpaint and edit (SD1.5 inpaint/img2img; FLUX fill curated)
-- Colorize black and white photographs without redrawing them: the photograph's own lightness is kept and only colour is added (Colorize page) - checked on test pictures that were made grey, not yet on real old scans
+- Colorize black and white photographs without redrawing them: the photograph's own lightness is kept and only colour is added (Colorize page), from a file or straight from Immich - checked on test pictures that were made grey and on two real scans
 - Browse and catalog workflows from the community
 - Remember every generation with its seed so you can reproduce it later
 - Import what ComfyUI already made: files in its output folder become library entries, with prompt, seed and model read from PNG files
@@ -100,8 +100,16 @@ comfy_generate(operation="colorize",
 ```
 
 Both inputs here are pictures from this repo that were made grey and grainy for the test, so the
-real colours were known. It has not been tried on real old scans yet. The colours are a plausible
-guess, never a record of what was there.
+real colours were known. It was also run on two real scans from the 1940s and 1950s, which are
+private and not shown here. The colours are a plausible guess, never a record of what was there.
+
+**From Immich.** With [immich-mcp](https://github.com/sandraschi/immich-mcp) running, the
+Colorize page has a search field for your Immich library: pick a photograph, colorize it, and
+"Add to Immich" puts the result into the album "Colorized" as a new picture. Nothing in Immich is
+replaced, and nothing is uploaded until you press the button. An agent passes
+`image_input="immich:<asset id>"`. ComfyOps holds no Immich key; it goes through the web backend
+of immich-mcp (`COMFYOPS_IMMICH_MCP_URL`, default `http://127.0.0.1:10839`). Searching, fetching
+and colorizing were run against a real Immich; the upload has only been run against a stand-in.
 
 ### Dashboard
 

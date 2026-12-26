@@ -16,7 +16,15 @@
   the lightness of every pixel stays the original's, at the original's size, so nothing is
   redrawn. Writes the result, a copy of the original and the model's own picture. REST route
   `/api/colorize`, and a Colorize page with a slider between before and after. Checked on test
-  pictures that were made grey; not yet on real old scans
+  pictures that were made grey, and on two real scans from the 1940s and 1950s
+- **Colorize from Immich** (new): the Colorize page searches Immich and colorizes the photograph
+  you pick; `image_input="immich:<asset id>"` does the same for an agent. "Add to Immich" puts the
+  result into the album "Colorized" as a new picture, only when the button is pressed; nothing in
+  Immich is replaced. ComfyOps holds no Immich key: it goes through the web backend of immich-mcp
+  (`COMFYOPS_IMMICH_MCP_URL`, default `http://127.0.0.1:10839`). REST routes `/api/immich/status`,
+  `/search`, `/thumbnail/{id}`, `/upload`. Search, fetch and colorize were run against a real
+  Immich; the upload was only run against a stand-in
+- Colorize reads TIFF scans, 16-bit ones too; the saved copy of such an original is a PNG
 - Gallery: 3D models show as a tile and open in the 3D viewer; videos show a frame instead of a
   black tile
 - Pillow 10.3 or newer is required

@@ -25,7 +25,9 @@ Generate images, video, upscales, and inpaints via curated ComfyUI workflows.
 
 **Operations:** image, video, model_3d, upscale, inpaint, edit, colorize
 
-`colorize` adds colour to a black and white photograph. `image_input` is the file path, `prompt` an
+`colorize` adds colour to a black and white photograph. `image_input` is the file path, or
+`immich:<asset id>` for a photograph in Immich (fetched through immich-mcp, which must be running;
+to put the result into Immich, use immich-mcp's upload with the path in `colorized`). `prompt` is an
 optional note on colours you know ("her dress was dark green"). The edit model (FLUX.2 klein 4B)
 proposes a colour version, but on its own that picture redraws details. So only its colour is
 used: the lightness of every pixel stays the original's, at the original's size. The reply has
