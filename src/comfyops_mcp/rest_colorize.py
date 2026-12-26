@@ -41,9 +41,11 @@ def _save_upload(name: str, data_url: str) -> Path | str:
 
 
 async def colorize_post(request: Request) -> JSONResponse:
-    """Body: {path} for a file on this computer, or {name, data} with a data: URL from the browser."""
+    """Body: {path} for a file here, {name, data} with a data: URL, or {immich_asset_id, immich_filename}."""
     body = await _body(request)
     path = str(body.get("path") or "")
+    if body.get("immich_asset_id"):
+        path = f"immich:{body['immich_asset_id']}"
     if not path:
         if not body.get("data"):
             return _fail("Choose a photograph first.")
@@ -53,7 +55,12 @@ async def colorize_post(request: Request) -> JSONResponse:
         path = str(saved)
     seed = body.get("seed")
     return JSONResponse(
-        await colorize(path, hint=str(body.get("hint") or ""), seed=seed if isinstance(seed, int) else None)
+        await colorize(
+            path,
+            hint=str(body.get("hint") or ""),
+            seed=seed if isinstance(seed, int) else None,
+            immich_filename=str(body.get("immich_filename") or ""),
+        )
     )
 
 

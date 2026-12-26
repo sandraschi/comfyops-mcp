@@ -116,7 +116,8 @@ def register_tools(mcp: FastMCP):
             comfy_generate(operation="colorize", image_input="C:/scans/grandma_1952.jpg",
                            prompt="her dress was dark green")
 
-        colorize takes a file path in image_input and, optionally, what is known
+        colorize takes a file path in image_input, or "immich:<asset id>" for a
+        photograph in Immich (needs immich-mcp running), and, optionally, what is known
         about the colours in prompt. It keeps the photograph's own lightness at
         its own size and adds only colour, so no shape or face is redrawn. It
         returns "colorized", "original" (a copy) and "model_picture" (the edit

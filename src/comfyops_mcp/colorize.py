@@ -7,7 +7,7 @@ stays the original's, at the original's size, which keeps every shape, face and
 grain of the photograph exactly as it was.
 
 Three files are written to ComfyUI's output folder under `colorized/`: the
-result, a copy of the original, and the model's own picture for comparison.
+result, a copy of the original (as PNG when the original is a TIFF or BMP), and the model's own picture for comparison.
 The original file is never changed.
 """
 
@@ -21,6 +21,7 @@ from pathlib import Path
 from PIL import Image, ImageFilter, ImageMath, ImageOps
 
 from comfyops_mcp import config as _cfg
+from comfyops_mcp import immich as _immich
 from comfyops_mcp.comfyui_manager import (
     ensure_comfyui_running,
     get_object_info,
@@ -37,6 +38,7 @@ BASE_PROMPT = (
     "Keep the composition, every shape and every detail exactly as they are."
 )
 _SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+_WEB_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
 
 def _fail(error: str, error_type: str, **extra) -> dict:
@@ -100,13 +102,50 @@ def _output(path: Path) -> dict:
     return {"filename": path.name, "type": "output", "subfolder": "" if sub == "." else sub, "path": str(path)}
 
 
-async def colorize(image: str, hint: str = "", seed: int | None = None, project_id: int | None = None) -> dict:
-    """Colorize the photograph at path `image`. `hint` adds what is known about the colours."""
+def _working_copy(source: Path) -> Path:
+    """`source` itself when a browser and ComfyUI can read it; else an 8-bit PNG of it in the data folder.
+
+    Scans are often TIFF, some with 16 bits per channel. The PNG has the same
+    size and the same picture; it only drops what a screen cannot show.
+    """
+    if source.suffix.lower() in _WEB_SUFFIXES:
+        return source
+    with Image.open(source) as img:
+        img = ImageOps.exif_transpose(img)
+        if img.mode.startswith("I"):
+            img = img.point(lambda v: v / 256).convert("L")
+        elif img.mode not in ("L", "RGB"):
+            img = img.convert("RGB")
+        folder = Path(_cfg.DATA_DIR) / "colorize_in"
+        folder.mkdir(parents=True, exist_ok=True)
+        dest = folder / f"{source.stem}.png"
+        img.save(dest)
+    return dest
+
+
+async def colorize(
+    image: str, hint: str = "", seed: int | None = None, project_id: int | None = None, immich_filename: str = ""
+) -> dict:
+    """Colorize a photograph. `image` is a file path, or `immich:<asset id>` for one in Immich.
+
+    `hint` adds what is known about the colours.
+    """
+    immich_asset_id = None
+    if image.startswith(_immich.PREFIX):
+        immich_asset_id = image[len(_immich.PREFIX) :].strip()
+        fetched = await _immich.fetch_original(immich_asset_id, immich_filename)
+        if not fetched["ok"]:
+            return fetched
+        image = fetched["path"]
     source = Path(image)
     if not source.is_file():
         return _fail(f"No file at '{image}'. Give the path of a photograph on this computer.", "validation")
     if source.suffix.lower() not in _SUFFIXES:
         return _fail(f"'{source.suffix}' is not a picture format this can read.", "validation")
+    try:
+        work = await asyncio.to_thread(_working_copy, source)
+    except (OSError, ValueError) as exc:
+        return _fail(f"{source.name} could not be read as a picture: {exc}", "validation")
 
     # Imported here: tools.generate offers this as an operation and imports this module.
     from comfyops_mcp.tools.generate import resolve_workflow, to_prompt
@@ -120,7 +159,7 @@ async def colorize(image: str, hint: str = "", seed: int | None = None, project_
     info = await get_object_info()
     if not info.get("ok"):
         return _fail(info.get("error", "ComfyUI did not list its nodes."), "connection")
-    uploaded = await upload_image(str(source))
+    uploaded = await upload_image(str(work))
     if not uploaded["ok"]:
         return _fail(uploaded["error"], "image_input")
 
@@ -144,9 +183,9 @@ async def colorize(image: str, hint: str = "", seed: int | None = None, project_
     folder.mkdir(parents=True, exist_ok=True)
     stem = _free_stem(folder, source.stem)
     result = folder / f"{stem}_colorized.png"
-    original = folder / f"{stem}_original{source.suffix.lower()}"
-    width, height = await asyncio.to_thread(merge_colour, source, rendered, result)
-    await asyncio.to_thread(shutil.copyfile, source, original)
+    original = folder / f"{stem}_original{work.suffix.lower()}"
+    width, height = await asyncio.to_thread(merge_colour, work, rendered, result)
+    await asyncio.to_thread(shutil.copyfile, work, original)
 
     outputs = [_output(result), _output(original), _output(rendered)]
     record_generation(
@@ -167,6 +206,7 @@ async def colorize(image: str, hint: str = "", seed: int | None = None, project_
         "model_picture": outputs[2],
         "outputs": outputs,
         "size": f"{width}x{height}",
+        "immich_asset_id": immich_asset_id,
         "message": (
             f"Colorized {source.name} at {width}x{height}. Lightness is the original's; only colour was added. "
             "The colours are the model's guess, not a record of what was there."

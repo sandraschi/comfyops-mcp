@@ -76,4 +76,6 @@ MANAGER_INSTALL_TIMEOUT = int(os.environ.get("COMFYOPS_MANAGER_INSTALL_TIMEOUT",
 # Prompt refinement LLM (Ollama)
 OLLAMA_URL = os.environ.get("COMFYOPS_OLLAMA_URL", "http://127.0.0.1:11434")
 LMSTUDIO_URL = os.environ.get("COMFYOPS_LMSTUDIO_URL", "http://127.0.0.1:1234")
+# The web backend of immich-mcp; ComfyOps reaches Immich through it and holds no Immich key.
+IMMICH_MCP_URL = os.environ.get("COMFYOPS_IMMICH_MCP_URL", "http://127.0.0.1:10839").rstrip("/")
 LLM_MODEL = os.environ.get("COMFYOPS_LLM_MODEL", "pdurugyan/qwen3.5-9b-deepseek-v4-flash-Q4_K_M-v_2:latest")
