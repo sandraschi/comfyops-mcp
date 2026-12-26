@@ -1,6 +1,8 @@
-import { ImagePlus, Loader2, Palette } from "lucide-react";
-import { type ChangeEvent, useState } from "react";
+import { CloudUpload, ImagePlus, Loader2, Palette } from "lucide-react";
+import { type ChangeEvent, useEffect, useState } from "react";
+import ImmichPicker from "@/components/ImmichPicker";
 import { API_BASE, type GenerationOutput, outputUrl } from "@/lib/api";
+import { type ImmichPhoto, type ImmichStatus, immichStatus, immichThumbnailUrl, immichUpload } from "@/lib/immich-api";
 
 interface ColorizeReply {
   ok: boolean;
@@ -58,30 +60,57 @@ function Compare({ before, after }: { before: string; after: string }) {
 export default function Colorize() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [fromImmich, setFromImmich] = useState<ImmichPhoto | null>(null);
+  const [immich, setImmich] = useState<ImmichStatus | null>(null);
   const [hint, setHint] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ColorizeReply | null>(null);
   const [showModel, setShowModel] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+
+  useEffect(() => {
+    immichStatus()
+      .then(setImmich)
+      .catch(() => setImmich(null));
+  }, []);
+
+  function reset() {
+    setResult(null);
+    setError(null);
+    setSent(null);
+    setSendError(null);
+  }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     const chosen = event.target.files?.[0] ?? null;
+    reset();
+    setFromImmich(null);
     setFile(chosen);
-    setResult(null);
-    setError(null);
     setPreview(chosen ? await readAsDataUrl(chosen) : null);
   }
 
+  function pick(photo: ImmichPhoto) {
+    reset();
+    setFile(null);
+    setFromImmich(photo);
+    setPreview(immichThumbnailUrl(photo.id));
+  }
+
   async function run() {
-    if (!file || !preview) return;
+    if (!preview || (!file && !fromImmich)) return;
     setBusy(true);
-    setError(null);
-    setResult(null);
+    reset();
+    const source = fromImmich
+      ? { immich_asset_id: fromImmich.id, immich_filename: fromImmich.filename }
+      : { name: file?.name, data: preview };
     try {
       const res = await fetch(`${API_BASE}/api/colorize`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: file.name, data: preview, hint }),
+        body: JSON.stringify({ ...source, hint }),
       });
       if (!res.ok) throw new Error(`The backend answered HTTP ${res.status}.`);
       const reply = (await res.json()) as ColorizeReply;
@@ -94,7 +123,24 @@ export default function Colorize() {
     }
   }
 
+  async function send() {
+    const made = result?.colorized;
+    if (!made) return;
+    setSending(true);
+    setSendError(null);
+    try {
+      const done = await immichUpload(`${made.subfolder}/${made.filename}`);
+      setSent(done.message ?? "Added to Immich.");
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
   const after = result?.colorized && outputUrl(showModel && result.model_picture ? result.model_picture : result.colorized);
+  // The saved copy of the original, not the browser's preview: it is full size, and a TIFF shows as PNG.
+  const before = result?.original ? outputUrl(result.original) : preview;
   return (
     <div data-testid="colorize-page" className="page-container space-y-6">
       <section className="glass-card space-y-4 p-5">
@@ -129,13 +175,14 @@ export default function Colorize() {
             type="button"
             data-testid="colorize-run"
             className="btn-primary flex items-center gap-2"
-            disabled={!file || busy}
+            disabled={(!file && !fromImmich) || busy}
             onClick={run}
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Palette size={16} />}
             {busy ? "Colorizing..." : "Colorize"}
           </button>
         </div>
+        <ImmichPicker status={immich} selected={fromImmich?.id ?? null} onPick={pick} />
         {busy && <p className="text-zinc-300">This takes about 20 seconds, longer when the model has to be loaded.</p>}
         {error && (
           <p role="alert" className="text-red-200">
@@ -145,12 +192,19 @@ export default function Colorize() {
       </section>
 
       {preview && !result && (
-        <img src={preview} alt="The chosen photograph" className="max-h-[32rem] rounded-lg border border-zinc-700" />
+        <figure className="space-y-2">
+          <img src={preview} alt="The chosen photograph" className="max-h-[32rem] rounded-lg border border-zinc-700" />
+          {fromImmich && (
+            <figcaption className="text-sm text-zinc-300">
+              {fromImmich.filename}, from Immich. This is its small preview; the original is fetched in full size.
+            </figcaption>
+          )}
+        </figure>
       )}
 
-      {result && preview && after && (
+      {result && before && after && (
         <section className="glass-card max-w-4xl space-y-4 p-5">
-          <Compare before={preview} after={after} />
+          <Compare before={before} after={after} />
           <p data-testid="colorize-message" className="text-zinc-100">
             {result.message}
           </p>
@@ -164,6 +218,29 @@ export default function Colorize() {
               Gallery.
             </span>
           </div>
+          {immich?.ok && (
+            <div className="flex flex-wrap items-center gap-3 border-zinc-700 border-t pt-4 text-sm text-zinc-200">
+              <button
+                type="button"
+                data-testid="immich-send"
+                className="btn-secondary flex items-center gap-2"
+                disabled={sending || sent !== null}
+                onClick={send}
+              >
+                {sending ? <Loader2 size={16} className="animate-spin" /> : <CloudUpload size={16} />}
+                Add to Immich
+              </button>
+              <span data-testid="immich-sent">
+                {sent ??
+                  `Adds the colorized picture to the album "${immich.album}" as a new picture. Nothing in Immich is replaced.`}
+              </span>
+              {sendError && (
+                <span role="alert" className="text-red-200">
+                  {sendError}
+                </span>
+              )}
+            </div>
+          )}
         </section>
       )}
     </div>
