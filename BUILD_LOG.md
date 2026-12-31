@@ -3,6 +3,17 @@
 Running record of installer and bundle builds: what was built, what failed, how it was fixed.
 Newest entry first.
 
+## 0.6.0 - 2026-12-31 - Colorize, library import (built, not released)
+
+`comfyops-mcp-0.6.0-setup.exe`, 41.5 MB, SHA-256 `D03393167D3CB5439BC74AC768C86D3B658CFB73DF97A5C15C18F953CE20CF0E`.
+Built with `native/build.ps1`, first try.
+
+- Closing the app stops the whole backend (BUG-136).
+- 286 tests pass, ruff clean. Frozen backend: 14 tools, 34 workflows.
+- **Every page opened** with `mcp-central-docs/scripts/webapp-release-check.mjs`: the production build against the
+  frozen backend, from the origin `http://tauri.localhost` with the CSP, headless. 12 pages, 0 faults. A 503 from
+  `/api/vram` is expected when ComfyUI is not running, as here.
+- Not tested yet: installing it, the app window, closing the app, the update from 0.5.0, a generation.
 ## 0.5.0 - 2026-12-24 - Projects page with a 3D viewer
 
 Built with `native/build.ps1` under Windows PowerShell 5.1 and `scripts/mcpb-pack.ps1`.
