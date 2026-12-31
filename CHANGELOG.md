@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (unreleased) - Colorize and library import
 
+- Fixed: closing the desktop app also stops its backend. Before, backend processes could stay behind
+  and keep port 11272 taken
 - **Import from ComfyUI's output folder** (new): files ComfyUI made on its own become library
   entries. Prompt, seed and model are read from the graph stored in PNG files; videos, 3D files,
   audio and JPEG come in with file name and date only. No file is moved or changed, and a second
