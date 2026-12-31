@@ -24,8 +24,9 @@
   result into the album "Colorized" as a new picture, only when the button is pressed; nothing in
   Immich is replaced. ComfyOps holds no Immich key: it goes through the web backend of immich-mcp
   (`COMFYOPS_IMMICH_MCP_URL`, default `http://127.0.0.1:10839`). REST routes `/api/immich/status`,
-  `/search`, `/thumbnail/{id}`, `/upload`. Search, fetch and colorize were run against a real
-  Immich; the upload was only run against a stand-in
+  `/search`, `/thumbnail/{id}`, `/upload`. Search, fetch, colorize and the upload were run against
+  a real Immich. The upload needs immich-mcp newer than 1.7.0 (commit 0be8067), which fixes its
+  file uploads
 - Colorize reads TIFF scans, 16-bit ones too; the saved copy of such an original is a PNG
 - Gallery: 3D models show as a tile and open in the 3D viewer; videos show a frame instead of a
   black tile

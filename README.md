@@ -108,8 +108,9 @@ Colorize page has a search field for your Immich library: pick a photograph, col
 "Add to Immich" puts the result into the album "Colorized" as a new picture. Nothing in Immich is
 replaced, and nothing is uploaded until you press the button. An agent passes
 `image_input="immich:<asset id>"`. ComfyOps holds no Immich key; it goes through the web backend
-of immich-mcp (`COMFYOPS_IMMICH_MCP_URL`, default `http://127.0.0.1:10839`). Searching, fetching
-and colorizing were run against a real Immich; the upload has only been run against a stand-in.
+of immich-mcp (`COMFYOPS_IMMICH_MCP_URL`, default `http://127.0.0.1:10839`). Searching, fetching,
+colorizing and the upload were run against a real Immich. The upload needs immich-mcp newer than
+1.7.0 (commit 0be8067), which fixes its file uploads.
 
 ### Dashboard
 
